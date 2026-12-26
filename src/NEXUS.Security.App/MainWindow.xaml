@@ -1,0 +1,70 @@
+<Window x:Class="NEXUS.Security.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NEXUS Security" Height="760" Width="1180"
+        MinHeight="650" MinWidth="980"
+        WindowStartupLocation="CenterScreen"
+        Background="#0D141D" Foreground="#EAF0F6">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,22">
+            <StackPanel>
+                <TextBlock Text="NEXUS SECURITY" FontSize="26" FontWeight="Bold" Foreground="#46D6A0"/>
+                <TextBlock Text="Диагностика, безопасность и контроль приложений" Foreground="#9AA8B8" Margin="0,5,0,0"/>
+            </StackPanel>
+            <Border DockPanel.Dock="Right" Background="#18212D" CornerRadius="10" Padding="14,9" VerticalAlignment="Center">
+                <TextBlock x:Name="ProtectionStatus" Text="Режим диагностики · без изменений системы" Foreground="#B8C6D5"/>
+            </Border>
+        </DockPanel>
+
+        <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,18">
+            <Border Background="#18212D" CornerRadius="12" Padding="16" Margin="0,0,10,0">
+                <StackPanel><TextBlock Text="CPU" Foreground="#9AA8B8"/><TextBlock x:Name="CpuValue" Text="—" FontSize="25" FontWeight="SemiBold"/></StackPanel>
+            </Border>
+            <Border Background="#18212D" CornerRadius="12" Padding="16" Margin="5,0">
+                <StackPanel><TextBlock Text="ПРОЦЕССЫ" Foreground="#9AA8B8"/><TextBlock x:Name="ProcessCountValue" Text="—" FontSize="25" FontWeight="SemiBold"/></StackPanel>
+            </Border>
+            <Border Background="#18212D" CornerRadius="12" Padding="16" Margin="10,0,0,0">
+                <StackPanel><TextBlock Text="МОНИТОРИНГ" Foreground="#9AA8B8"/><TextBlock x:Name="MonitorValue" Text="Не запущен" FontSize="20" FontWeight="SemiBold"/></StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <DockPanel Grid.Row="2" Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="MonitorButton" Content="Проверить 30 секунд" Click="MonitorButton_Click"
+                        Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="18,11" BorderThickness="0"/>
+                <Button x:Name="RefreshButton" Content="Обновить процессы" Click="RefreshButton_Click"
+                        Background="#263647" Foreground="#EAF0F6" Padding="16,11" Margin="10,0,0,0" BorderThickness="0"/>
+            </StackPanel>
+            <TextBlock x:Name="StatusText" DockPanel.Dock="Right" Text="Готово к диагностике" Foreground="#9AA8B8" VerticalAlignment="Center"/>
+        </DockPanel>
+
+        <Border Grid.Row="3" Background="#18212D" CornerRadius="12" Padding="14">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Активные процессы" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                <DataGrid x:Name="ProcessGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                          Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D"
+                          AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="#344253" HeadersVisibility="Column">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Процесс" Binding="{Binding Name}" Width="2*"/>
+                        <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="75"/>
+                        <DataGridTextColumn Header="CPU %" Binding="{Binding CpuPercent, StringFormat=F1}" Width="90"/>
+                        <DataGridTextColumn Header="RAM, МБ" Binding="{Binding MemoryMb, StringFormat=F1}" Width="100"/>
+                        <DataGridTextColumn Header="Путь" Binding="{Binding ExecutablePath}" Width="4*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+
+        <TextBlock Grid.Row="4" Margin="0,14,0,0" Foreground="#9AA8B8" TextWrapping="Wrap"
+                   Text="Важно: высокая нагрузка не доказывает заражение. Сейчас приложение только собирает диагностические сведения и ничего не удаляет и не отключает."/>
+    </Grid>
+</Window>

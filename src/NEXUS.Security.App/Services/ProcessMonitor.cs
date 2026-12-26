@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using NEXUS.Security.Models;
 
 namespace NEXUS.Security.Services;
@@ -32,10 +31,13 @@ public sealed class ProcessMonitor
 
                     if (_previous.TryGetValue(id, out var previous))
                     {
-                        var elapsedTicks = (now - previous.CapturedAt).TotalSeconds * Stopwatch.Frequency;
-                        var cpuDelta = cpuTicks - previous.CpuTicks;
-                        if (elapsedTicks > 0 && cpuDelta >= 0)
-                            cpuPercent = Math.Clamp(cpuDelta / elapsedTicks * 100d / Environment.ProcessorCount, 0d, 100d);
+                        var elapsedSeconds = (now - previous.CapturedAt).TotalSeconds;
+                        var cpuDeltaTicks = cpuTicks - previous.CpuTicks;
+                        if (elapsedSeconds > 0 && cpuDeltaTicks >= 0)
+                        {
+                            var cpuSeconds = cpuDeltaTicks / (double)TimeSpan.TicksPerSecond;
+                            cpuPercent = Math.Clamp(cpuSeconds / elapsedSeconds * 100d / Environment.ProcessorCount, 0d, 100d);
+                        }
                     }
 
                     string? path = null;
@@ -45,7 +47,7 @@ public sealed class ProcessMonitor
                         path = process.MainModule?.FileName;
                         pathAvailable = !string.IsNullOrWhiteSpace(path);
                     }
-                    catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException or System.ComponentModel.Win32Exception)
+                    catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)
                     {
                         // Access denied or process exited between enumeration and inspection.
                     }

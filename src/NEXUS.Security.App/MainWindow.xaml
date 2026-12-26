@@ -43,6 +43,9 @@
                         Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="18,11" BorderThickness="0"/>
                 <Button x:Name="RefreshButton" Content="Обновить процессы" Click="RefreshButton_Click"
                         Background="#263647" Foreground="#EAF0F6" Padding="16,11" Margin="10,0,0,0" BorderThickness="0"/>
+                <Button x:Name="SaveReportButton" Content="Сохранить отчёт" Click="SaveReportButton_Click"
+                        Background="#263647" Foreground="#EAF0F6" Padding="16,11" Margin="10,0,0,0"
+                        BorderThickness="0" IsEnabled="False"/>
             </StackPanel>
             <TextBlock x:Name="StatusText" DockPanel.Dock="Right" Text="Готово к диагностике" Foreground="#9AA8B8" VerticalAlignment="Center"/>
         </DockPanel>

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using Microsoft.Win32;
 using NEXUS.Security.Models;
 using NEXUS.Security.Services;
 
@@ -11,6 +12,10 @@ public partial class MainWindow : Window
 {
     private readonly ProcessMonitor _monitor = new();
     private readonly ObservableCollection<ProcessSample> _rows = new();
+    private readonly List<ProcessSample[]> _monitorSnapshots = new();
+    private ProcessSample[] _lastSamples = Array.Empty<ProcessSample>();
+    private DateTimeOffset? _monitorStartedAt;
+    private DateTimeOffset? _monitorFinishedAt;
     private CancellationTokenSource? _monitorCancellation;
 
     public MainWindow()
@@ -92,12 +97,17 @@ public partial class MainWindow : Window
 
     private void RefreshProcesses()
     {
-        var samples = _monitor.Capture();
+        DisplaySamples(_monitor.Capture());
+    }
+
+    private void DisplaySamples(ProcessSample[] samples)
+    {
+        _lastSamples = samples;
         _rows.Clear();
         foreach (var sample in samples)
             _rows.Add(sample);
-        ProcessCountValue.Text = samples.Count.ToString();
-        CpuValue.Text = samples.Count == 0 ? "—" : $"{samples.Max(x => x.CpuPercent):F1}% max";
+        ProcessCountValue.Text = samples.Length.ToString();
+        CpuValue.Text = samples.Length == 0 ? "—" : $"{samples.Max(x => x.CpuPercent):F1}% max";
         StatusText.Text = $"Обновлено: {DateTime.Now:HH:mm:ss}";
     }
 
@@ -107,31 +117,39 @@ public partial class MainWindow : Window
             return;
 
         _monitorCancellation = new CancellationTokenSource();
+        _monitorSnapshots.Clear();
+        _monitorStartedAt = DateTimeOffset.UtcNow;
+        _monitorFinishedAt = null;
         MonitorButton.IsEnabled = false;
         RefreshButton.IsEnabled = false;
+        SaveReportButton.IsEnabled = false;
         MonitorValue.Text = "0 / 30 сек";
         StatusText.Text = "Идёт сбор показателей…";
 
         try
         {
             var token = _monitorCancellation.Token;
-            var start = DateTimeOffset.UtcNow;
             for (var second = 1; second <= 30; second++)
             {
                 token.ThrowIfCancellationRequested();
-                RefreshProcesses();
+                var samples = _monitor.Capture().ToArray();
+                _monitorSnapshots.Add(samples);
+                DisplaySamples(samples);
                 MonitorValue.Text = $"{second} / 30 сек";
                 await Task.Delay(TimeSpan.FromSeconds(1), token);
             }
 
-            RefreshProcesses();
+            _monitorFinishedAt = DateTimeOffset.UtcNow;
             MonitorValue.Text = "Завершён";
-            StatusText.Text = $"Наблюдение завершено за {(DateTimeOffset.UtcNow - start).TotalSeconds:F0} сек. Данные не означают наличие вируса.";
+            StatusText.Text = $"Наблюдение завершено. Снимков: {_monitorSnapshots.Count}. Данные не доказывают заражение.";
+            SaveReportButton.IsEnabled = true;
         }
         catch (OperationCanceledException)
         {
+            _monitorFinishedAt = DateTimeOffset.UtcNow;
             MonitorValue.Text = "Остановлен";
-            StatusText.Text = "Мониторинг отменён пользователем.";
+            StatusText.Text = "Мониторинг отменён. Можно сохранить частичный отчёт.";
+            SaveReportButton.IsEnabled = _monitorSnapshots.Count > 0;
         }
         finally
         {
@@ -139,6 +157,45 @@ public partial class MainWindow : Window
             _monitorCancellation = null;
             MonitorButton.IsEnabled = true;
             RefreshButton.IsEnabled = true;
+        }
+    }
+
+    private void SaveReportButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Сохранить диагностический отчёт NEXUS Security",
+            Filter = "JSON отчёт (*.json)|*.json",
+            DefaultExt = ".json",
+            AddExtension = true,
+            FileName = $"NEXUS-Security-report-{DateTime.Now:yyyyMMdd-HHmmss}.json"
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            ReportService.Save(
+                dialog.FileName,
+                _monitorSnapshots,
+                _lastSamples,
+                _monitorStartedAt,
+                _monitorFinishedAt);
+
+            StatusText.Text = $"Отчёт сохранён: {dialog.FileName}";
+            MessageBox.Show(
+                this,
+                "Отчёт сохранён. Перед отправкой проверьте его содержимое: пути к файлам могут содержать имя вашей учётной записи Windows.",
+                "NEXUS Security",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Не удалось сохранить отчёт.";
+            MessageBox.Show(this, $"Ошибка сохранения: {ex.Message}", "NEXUS Security",
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

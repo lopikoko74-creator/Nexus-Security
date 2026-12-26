@@ -1,0 +1,10 @@
+<Application x:Class="NEXUS.Security.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <SolidColorBrush x:Key="AccentBrush" Color="#46D6A0"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#18212D"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#9AA8B8"/>
+    </Application.Resources>
+</Application>

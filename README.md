@@ -34,3 +34,8 @@ See [docs/SPECIFICATION.md](docs/SPECIFICATION.md) for the full specification, [
 ## Disclaimer
 
 NEXUS Security is not a certified antivirus product and does not guarantee detection of all threats. It complements, rather than replaces, Microsoft Defender and supported Windows security updates.
+
+
+## Диагностический отчёт
+
+После обновления процессов или 30-секундного наблюдения можно сохранить локальный JSON-отчёт. Он содержит снимки процессов, временные метки, показатели CPU/RAM и ограничения сбора данных. Отчёт не отправляется автоматически. Перед передачей третьим лицам проверьте пути к исполняемым файлам: они могут содержать имя учётной записи Windows.

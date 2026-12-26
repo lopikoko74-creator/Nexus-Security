@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using NEXUS.Security.Models;
@@ -53,7 +54,7 @@ public static class ReportService
             snapshots = snapshots.Select((items, index) => new
             {
                 index,
-                capturedAt = items.Count == 0 ? (DateTimeOffset?)null : items[0].CapturedAt,
+                capturedAt = items.Length == 0 ? (DateTimeOffset?)null : items[0].CapturedAt,
                 processes = items
             }),
             latestProcesses = latestSamples,

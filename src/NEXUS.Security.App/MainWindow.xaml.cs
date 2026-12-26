@@ -97,7 +97,8 @@ public partial class MainWindow : Window
 
     private void RefreshProcesses()
     {
-        DisplaySamples(_monitor.Capture());
+        DisplaySamples(_monitor.Capture().ToArray());
+        SaveReportButton.IsEnabled = _lastSamples.Length > 0;
     }
 
     private void DisplaySamples(ProcessSample[] samples)

@@ -10,6 +10,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -46,7 +47,21 @@
             <TextBlock x:Name="StatusText" DockPanel.Dock="Right" Text="Готово к диагностике" Foreground="#9AA8B8" VerticalAlignment="Center"/>
         </DockPanel>
 
-        <Border Grid.Row="3" Background="#18212D" CornerRadius="12" Padding="14">
+        <Border Grid.Row="3" Background="#18212D" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+            <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Right" x:Name="DiagnosticsButton" Content="Проверить сейчас"
+                        Click="DiagnosticsButton_Click" Background="#46D6A0" Foreground="#07130F"
+                        FontWeight="Bold" Padding="18,10" BorderThickness="0" Margin="16,0,0,0"
+                        VerticalAlignment="Center"/>
+                <StackPanel>
+                    <TextBlock Text="Диагностика NEXUS Security" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="DiagnosticsResult" Text="Проверка ещё не запускалась. Проверяется сам запущенный NEXUS Security."
+                               Foreground="#B8C6D5" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Row="4" Background="#18212D" CornerRadius="12" Padding="14">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="Активные процессы" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12"/>
                 <DataGrid x:Name="ProcessGrid" AutoGenerateColumns="False" IsReadOnly="True"
@@ -64,7 +79,7 @@
             </DockPanel>
         </Border>
 
-        <TextBlock Grid.Row="4" Margin="0,14,0,0" Foreground="#9AA8B8" TextWrapping="Wrap"
+        <TextBlock Grid.Row="5" Margin="0,14,0,0" Foreground="#9AA8B8" TextWrapping="Wrap"
                    Text="Важно: высокая нагрузка не доказывает заражение. Сейчас приложение только собирает диагностические сведения и ничего не удаляет и не отключает."/>
     </Grid>
 </Window>

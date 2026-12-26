@@ -29,7 +29,7 @@ dotnet build .\src\NEXUS.Security.sln -c Release
 
 Milestone 0: repository scaffold and safe monitoring MVP in progress.
 
-See [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md), [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+See [docs/SPECIFICATION.md](docs/SPECIFICATION.md) for the full specification, [docs/ROADMAP.md](docs/ROADMAP.md) for milestones, [SECURITY.md](SECURITY.md) for secure development rules, and the supporting [project status](docs/PROJECT_STATUS.md), [requirements](docs/REQUIREMENTS.md), and [threat model](docs/THREAT_MODEL.md).
 
 ## Disclaimer
 

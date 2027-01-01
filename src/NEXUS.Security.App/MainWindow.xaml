@@ -40,6 +40,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <Grid Grid.Row="0" Margin="0,0,0,20">
@@ -77,7 +78,49 @@
                                 </Border>
                             </UniformGrid>
                         </StackPanel>
-                        <Grid Grid.Row="3">
+                        <StackPanel Grid.Row="3" Margin="0,0,0,18">
+                            <TextBlock Text="СОСТОЯНИЕ МОДУЛЕЙ NEXUS" Foreground="#91A2B4" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+                            <UniformGrid Columns="3">
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="10" Padding="13" Margin="0,0,7,7">
+                                    <StackPanel>
+                                        <TextBlock Text="Файловое наблюдение" Foreground="#91A2B4" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=RealtimeStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="10" Padding="13" Margin="4,0,4,7">
+                                    <StackPanel>
+                                        <TextBlock Text="Инвентаризация Windows" Foreground="#91A2B4" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=PersistenceStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                        <TextBlock Text="{Binding Text, ElementName=PersistenceWarnings}" Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="10" Padding="13" Margin="7,0,0,7">
+                                    <StackPanel>
+                                        <TextBlock Text="PE-анализ" Foreground="#91A2B4" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=PeStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="10" Padding="13" Margin="0,0,7,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Карантин" Foreground="#91A2B4" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=QuarantineStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="10" Padding="13" Margin="4,0">
+                                    <StackPanel>
+                                        <TextBlock Text="База сигнатур" Foreground="#91A2B4" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=SignatureDatabaseStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="10" Padding="13" Margin="7,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Журнал действий" Foreground="#91A2B4" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=ActionAuditStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+                        </StackPanel>
+                        <Grid Grid.Row="4">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="0.85*"/></Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,10,0">
                                 <TextBlock Text="БЫСТРЫЕ ДЕЙСТВИЯ" Foreground="#91A2B4" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>

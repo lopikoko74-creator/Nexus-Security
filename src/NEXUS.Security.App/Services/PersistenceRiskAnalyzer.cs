@@ -130,10 +130,10 @@ public sealed class PersistenceRiskAnalyzer
         var normalized = executablePart.Replace('/', '\\').ToLowerInvariant();
         string[] protectedRoots =
         [
-            @"\\windows\\system32\\",
-            @"\\program files\\",
-            @"\\program files (x86)\\",
-            @"\\programdata\\microsoft\\windows defender\\"
+            "\\windows\\system32\\",
+            "\\program files\\",
+            "\\program files (x86)\\",
+            "\\programdata\\microsoft\\windows defender\\"
         ];
         return !protectedRoots.Any(normalized.Contains);
     }

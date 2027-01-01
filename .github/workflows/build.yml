@@ -21,8 +21,27 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Restore
-        run: dotnet restore .\src\NEXUS.Security.sln
+        run: dotnet restore .\\src\\NEXUS.Security.sln
       - name: Build
-        run: dotnet build .\src\NEXUS.Security.sln --configuration Release --no-restore
+        run: dotnet build .\\src\\NEXUS.Security.sln --configuration Release --no-restore
       - name: Test
-        run: dotnet test .\src\NEXUS.Security.sln --configuration Release --no-build --logger "console;verbosity=normal"
+        run: dotnet test .\\src\\NEXUS.Security.sln --configuration Release --no-build --logger "console;verbosity=normal"
+      - name: Publish portable Windows x64
+        run: dotnet publish .\\src\\NEXUS.Security.App\\NEXUS.Security.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output .\\artifacts\\portable
+      - name: Verify portable executable
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'artifacts/portable/NEXUS.Security.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+            throw "Portable executable was not produced: $exe"
+          }
+          if ((Get-Item -LiteralPath $exe).Length -lt 100KB) {
+            throw "Portable executable is unexpectedly small."
+          }
+      - name: Upload portable EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-Security-Portable-win-x64
+          path: artifacts/portable/NEXUS.Security.exe
+          if-no-files-found: error
+          retention-days: 14

@@ -438,6 +438,10 @@ public partial class MainWindow : Window
                         paths[index], OperatingSystem.IsWindows(), false, 0, "CHECK_ERROR",
                         ex.Message, null, null, null, DateTimeOffset.UtcNow));
                 }
+                var audited = _signatureRows[^1];
+                TryAudit("authenticode.verify", audited.IsTrusted ? "trusted-by-windows" :
+                    audited.IsSupportedPlatform ? "not-trusted-or-unsigned" : "unsupported-platform",
+                    $"{Path.GetFileName(paths[index])}; code={audited.StatusCode}");
                 SignatureStatus.Text = $"Проверка: {index + 1} / {paths.Length}";
             }
 
@@ -525,6 +529,8 @@ public partial class MainWindow : Window
             WindowsEventsWarnings.Text = snapshot.Warnings.Count == 0
                 ? "Только чтение. События не изменяются и не отправляются в сеть."
                 : string.Join(Environment.NewLine, snapshot.Warnings);
+            TryAudit("inventory.windows-events", "completed",
+                $"events={snapshot.Events.Count}; warnings={snapshot.Warnings.Count}; lookbackDays={snapshot.LookbackDays}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or
                                    System.ComponentModel.Win32Exception or System.Text.Json.JsonException or
@@ -557,6 +563,8 @@ public partial class MainWindow : Window
             PersistenceWarnings.Text = snapshot.Warnings.Count == 0
                 ? "Только чтение. Ничего не запускалось и не изменялось."
                 : string.Join(Environment.NewLine, snapshot.Warnings);
+            TryAudit("inventory.persistence", "completed",
+                $"tasks={snapshot.Tasks.Count}; services={snapshot.Services.Count}; drivers={snapshot.Drivers.Count}; warnings={snapshot.Warnings.Count}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or
                                    System.ComponentModel.Win32Exception or System.Text.Json.JsonException or
@@ -899,6 +907,7 @@ public partial class MainWindow : Window
             PeStatus.Text = $"Анализ файлов: {index + 1} / {paths.Length}";
         }
 
+        TryAudit("pe.inspect", "completed", $"files={_peRows.Count}; errors={_peRows.Count(x => x.SignatureStatus == "Не удалось проверить")}");
         var signedTable = _peRows.Count(x => x.HasAuthenticodeCertificateTable);
         PeStatus.Text = $"Обработано: {_peRows.Count}; таблица сертификатов присутствует: {signedTable}. " +
             "Действительность и доверие подписи этим модулем не проверяются.";

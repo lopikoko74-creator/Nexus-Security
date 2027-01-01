@@ -91,14 +91,6 @@ public partial class MainWindow : Window
         RefreshProcesses();
     }
 
-    private void NavigateToTab_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not System.Windows.Controls.Button { Tag: string indexText } ||
-            !int.TryParse(indexText, out var index) || index < 0 || index >= MainNavigation.Items.Count)
-            return;
-        MainNavigation.SelectedIndex = index;
-    }
-
     private void RefreshOverview_Click(object sender, RoutedEventArgs e) => RefreshOverview();
     private void RefreshOverview()
     {

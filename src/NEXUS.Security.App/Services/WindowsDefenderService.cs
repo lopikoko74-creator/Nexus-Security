@@ -11,6 +11,7 @@ public enum DefenderScanType { Quick, Full }
 /// <summary>Read-only status and explicit on-demand scans through the inbox Microsoft Defender CLI.</summary>
 public sealed class WindowsDefenderService
 {
+    private readonly SecurityActionAuditLog _audit = new();
     private const string StatusCommand = "$ProgressPreference='SilentlyContinue'; Get-MpComputerStatus | Select-Object AMServiceEnabled,AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureLastUpdated,QuickScanAge,FullScanAge | ConvertTo-Json -Compress";
 
     public async Task<WindowsDefenderStatus> GetStatusAsync(CancellationToken cancellationToken = default)
@@ -71,13 +72,16 @@ public sealed class WindowsDefenderService
             {
                 await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
                 var output = Trim((await stdoutTask.ConfigureAwait(false)) + Environment.NewLine + (await stderrTask.ConfigureAwait(false)));
-                return process.ExitCode == 0
+                var completed = process.ExitCode == 0;
+                TryAudit(scanType, completed ? "completed" : "failed");
+                return completed
                     ? new(true, process.ExitCode, false, scanType == DefenderScanType.Quick ? "Быстрая проверка Defender завершена." : "Полная проверка Defender завершена.", output)
                     : new(true, process.ExitCode, false, $"MpCmdRun.exe завершился с кодом {process.ExitCode}. Проверь вывод и журнал Защитника Windows.", output);
             }
             catch (OperationCanceledException)
             {
                 TryKill(process);
+                TryAudit(scanType, "cancelled");
                 return new(true, null, true, "Проверка Defender отменена пользователем.", string.Empty);
             }
         }
@@ -106,6 +110,12 @@ public sealed class WindowsDefenderService
             return new(true, serviceEnabled && antivirusEnabled, realTime, signatures, quickAge, fullAge, message);
         }
         catch (JsonException) { return Unavailable("Не удалось разобрать ответ Get-MpComputerStatus."); }
+    }
+
+    private void TryAudit(DefenderScanType scanType, string outcome)
+    {
+        try { _audit.Append(scanType == DefenderScanType.Quick ? "defender-quick-scan" : "defender-full-scan", outcome); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or InvalidDataException) { }
     }
 
     private static string? FindMpCmdRun()

@@ -50,6 +50,25 @@
                     </DataGrid>
                 </Grid>
             </TabItem>
+            <TabItem Header="Поведение процессов">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Анализ поведения процессов" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Text="После 30-секундного наблюдения NEXUS ищет устойчивую высокую нагрузку CPU у программ из Downloads и временных каталогов. Это эвристика для ручной проверки, не обнаружение майнера." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <TextBlock x:Name="BehaviorStatus" Text="Сначала запусти наблюдение на вкладке «Обзор и процессы»." Foreground="#9AA8B8" Margin="0,7,0,0"/>
+                    </StackPanel>
+                    <DataGrid x:Name="BehaviorGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="70"/>
+                            <DataGridTextColumn Header="Процесс" Binding="{Binding ProcessName}" Width="1.2*"/>
+                            <DataGridTextColumn Header="Средний CPU %" Binding="{Binding AverageCpuPercent}" Width="120"/>
+                            <DataGridTextColumn Header="Высоких замеров" Binding="{Binding HighCpuSamples}" Width="130"/>
+                            <DataGridTextColumn Header="Причина для проверки" Binding="{Binding Reason}" Width="2*"/>
+                            <DataGridTextColumn Header="Путь" Binding="{Binding ExecutablePath}" Width="3*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
             <TabItem Header="Программы">
                 <DockPanel Margin="12">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">

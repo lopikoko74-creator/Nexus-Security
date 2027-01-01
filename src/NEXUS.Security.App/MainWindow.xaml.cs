@@ -18,6 +18,8 @@ public partial class MainWindow : Window
     private readonly FileInventoryService _fileInventory = new();
     private readonly CleanupService _cleanup = new();
     private readonly NexusAvScanner _scanner = new();
+    private readonly ProcessBehaviorAnalyzer _behaviorAnalyzer = new();
+    private readonly ObservableCollection<ProcessBehaviorFinding> _behaviorRows = new();
     private readonly ObservableCollection<ProcessSample> _rows = new();
     private readonly ObservableCollection<InstalledApplication> _appRows = new();
     private readonly ObservableCollection<StartupEntry> _startupRows = new();
@@ -39,6 +41,7 @@ public partial class MainWindow : Window
         CleanupGrid.ItemsSource = _cleanupRows;
         FilesGrid.ItemsSource = _fileRows;
         FindingsGrid.ItemsSource = _findingRows;
+        BehaviorGrid.ItemsSource = _behaviorRows;
         ScanPathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         FilePathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         RefreshOverview();
@@ -93,6 +96,7 @@ public partial class MainWindow : Window
                 await Task.Delay(TimeSpan.FromSeconds(1), token);
             }
             _monitorFinishedAt = DateTimeOffset.UtcNow;
+            RefreshBehaviorFindings();
             MonitorValue.Text = "Завершено";
             StatusText.Text = $"Наблюдение завершено. Снимков: {_monitorSnapshots.Count}.";
             SaveReportButton.IsEnabled = true;
@@ -100,6 +104,7 @@ public partial class MainWindow : Window
         catch (OperationCanceledException)
         {
             _monitorFinishedAt = DateTimeOffset.UtcNow;
+            RefreshBehaviorFindings();
             MonitorValue.Text = "Остановлено";
             StatusText.Text = "Мониторинг отменён.";
             SaveReportButton.IsEnabled = _monitorSnapshots.Count > 0;
@@ -110,6 +115,16 @@ public partial class MainWindow : Window
             _monitorCancellation = null;
             MonitorButton.IsEnabled = true;
         }
+    }
+
+    private void RefreshBehaviorFindings()
+    {
+        _behaviorRows.Clear();
+        foreach (var finding in _behaviorAnalyzer.Analyze(_monitorSnapshots))
+            _behaviorRows.Add(finding);
+        BehaviorStatus.Text = _monitorSnapshots.Count < 10
+            ? "Недостаточно данных: нужно минимум 10 снимков."
+            : $"Кандидатов для ручной проверки: {_behaviorRows.Count}. Высокая нагрузка сама по себе не доказывает майнинг.";
     }
 
     private void SaveReportButton_Click(object sender, RoutedEventArgs e)

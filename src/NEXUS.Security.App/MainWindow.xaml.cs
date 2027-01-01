@@ -103,6 +103,66 @@ public partial class MainWindow : Window
         RefreshProcesses();
     }
 
+
+    // Shared local-only search across the public fields of an already loaded result row.
+    // The source collections remain unchanged; clearing the query restores every row.
+    private static void ApplyGridSearch(System.Windows.Controls.DataGrid grid, string query)
+    {
+        var view = System.Windows.Data.CollectionViewSource.GetDefaultView(grid.ItemsSource);
+        if (view is null) return;
+        var normalized = query.Trim();
+        if (normalized.Length == 0)
+        {
+            view.Filter = null;
+            view.Refresh();
+            return;
+        }
+
+        view.Filter = item =>
+        {
+            if (item is null) return false;
+            foreach (var property in item.GetType().GetProperties(
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public))
+            {
+                if (property.GetIndexParameters().Length != 0) continue;
+                try
+                {
+                    var value = property.GetValue(item);
+                    if (value is not null &&
+                        value.ToString()?.Contains(normalized, StringComparison.OrdinalIgnoreCase) == true)
+                        return true;
+                }
+                catch (Exception)
+                {
+                    // A broken optional getter must not make the entire results grid unusable.
+                }
+            }
+            return false;
+        };
+        view.Refresh();
+    }
+
+    private void ClearGridSearch_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button { Tag: string name }) return;
+        if (FindName(name) is System.Windows.Controls.TextBox box) box.Clear();
+    }
+
+    private void PeSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
+        ApplyGridSearch(PeGrid, PeSearchBox.Text);
+
+    private void WindowsEventsSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
+        ApplyGridSearch(WindowsEventsGrid, WindowsEventsSearchBox.Text);
+
+    private void SignatureSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
+        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text);
+
+    private void QuarantineSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
+        ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text);
+
+    private void ActionAuditSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
+        ApplyGridSearch(ActionAuditGrid, ActionAuditSearchBox.Text);
+
     private void NavigateToTab_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not System.Windows.Controls.Button { Tag: string indexText } ||

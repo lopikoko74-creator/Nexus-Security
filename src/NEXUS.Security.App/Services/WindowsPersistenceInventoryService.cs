@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace NEXUS.Security.Services;
 
-public sealed record ScheduledTaskEntry(string Name, string TaskPath, string State, string? Author, string? Description);
+public sealed record ScheduledTaskEntry(string Name, string TaskPath, string State, string? Author, string? Description, string? ActionCommand);
 public sealed record WindowsServiceEntry(string Name, string DisplayName, string State, string StartMode, string? StartName, string? ImagePath, int ProcessId);
 public sealed record WindowsDriverEntry(string Name, string DisplayName, string State, string StartMode, string? ImagePath, string ServiceType);
 public sealed record WindowsPersistenceSnapshot(IReadOnlyList<ScheduledTaskEntry> Tasks, IReadOnlyList<WindowsServiceEntry> Services, IReadOnlyList<WindowsDriverEntry> Drivers, DateTimeOffset CapturedAtUtc, IReadOnlyList<string> Warnings);
@@ -16,7 +16,7 @@ public sealed class WindowsPersistenceInventoryService
     public const int MaxDrivers = 3000;
     private const string InventoryCommand =
         "$ErrorActionPreference='SilentlyContinue'; " +
-        "$tasks=@(Get-ScheduledTask | Select-Object -First 5000 | ForEach-Object { [pscustomobject]@{Name=$_.TaskName;TaskPath=$_.TaskPath;State=[string]$_.State;Author=$_.Author;Description=$_.Description} }); " +
+        "$tasks=@(Get-ScheduledTask | Select-Object -First 5000 | ForEach-Object { [pscustomobject]@{Name=$_.TaskName;TaskPath=$_.TaskPath;State=[string]$_.State;Author=$_.Author;Description=$_.Description;ActionCommand=(($_.Actions | ForEach-Object { ([string]$_.Execute + ' ' + [string]$_.Arguments) }) -join ' | ')} }); " +
         "$services=@(Get-CimInstance Win32_Service | Select-Object -First 3000 | ForEach-Object { [pscustomobject]@{Name=$_.Name;DisplayName=$_.DisplayName;State=$_.State;StartMode=$_.StartMode;StartName=$_.StartName;ImagePath=$_.PathName;ProcessId=$_.ProcessId} }); " +
         "$drivers=@(Get-CimInstance Win32_SystemDriver | Select-Object -First 3000 | ForEach-Object { [pscustomobject]@{Name=$_.Name;DisplayName=$_.DisplayName;State=$_.State;StartMode=$_.StartMode;ImagePath=$_.PathName;ServiceType=$_.ServiceType} }); " +
         "[pscustomobject]@{Tasks=$tasks;Services=$services;Drivers=$drivers} | ConvertTo-Json -Depth 4 -Compress";
@@ -67,7 +67,7 @@ public sealed class WindowsPersistenceInventoryService
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object) throw new InvalidDataException("Неверный формат инвентаризации Windows.");
-        var tasks = ReadArray(root, "Tasks").Take(MaxTasks).Select(x => new ScheduledTaskEntry(Text(x, "Name"), Text(x, "TaskPath"), Text(x, "State"), NullableText(x, "Author"), NullableText(x, "Description"))).ToArray();
+        var tasks = ReadArray(root, "Tasks").Take(MaxTasks).Select(x => new ScheduledTaskEntry(Text(x, "Name"), Text(x, "TaskPath"), Text(x, "State"), NullableText(x, "Author"), NullableText(x, "Description"), NullableText(x, "ActionCommand"))).ToArray();
         var services = ReadArray(root, "Services").Take(MaxServices).Select(x => new WindowsServiceEntry(Text(x, "Name"), Text(x, "DisplayName"), Text(x, "State"), Text(x, "StartMode"), NullableText(x, "StartName"), NullableText(x, "ImagePath"), Integer(x, "ProcessId"))).ToArray();
         var drivers = ReadArray(root, "Drivers").Take(MaxDrivers).Select(x => new WindowsDriverEntry(Text(x, "Name"), Text(x, "DisplayName"), Text(x, "State"), Text(x, "StartMode"), NullableText(x, "ImagePath"), Text(x, "ServiceType"))).ToArray();
         return new(tasks, services, drivers, DateTimeOffset.UtcNow, warnings ?? Array.Empty<string>());

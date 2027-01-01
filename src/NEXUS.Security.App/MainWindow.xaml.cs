@@ -28,6 +28,8 @@ public partial class MainWindow : Window
     private readonly WindowsDefenderService _defender = new();
     private readonly WindowsPersistenceInventoryService _persistenceInventory = new();
     private readonly WindowsEventLogAuditService _eventLogAudit = new();
+    private readonly PersistenceRiskAnalyzer _persistenceRiskAnalyzer = new();
+    private readonly ObservableCollection<PersistenceFinding> _persistenceFindingRows = new();
     private readonly ObservableCollection<WindowsEventEntry> _eventRows = new();
     private readonly ObservableCollection<ScheduledTaskEntry> _taskRows = new();
     private readonly ObservableCollection<WindowsServiceEntry> _serviceRows = new();
@@ -72,6 +74,7 @@ public partial class MainWindow : Window
         ServicesGrid.ItemsSource = _serviceRows;
         DriversGrid.ItemsSource = _driverRows;
         WindowsEventsGrid.ItemsSource = _eventRows;
+        PersistenceFindingsGrid.ItemsSource = _persistenceFindingRows;
         ScanPathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
         RealtimePathBox.Text = Directory.Exists(downloads) ? downloads : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -434,6 +437,17 @@ public partial class MainWindow : Window
 
 
 
+
+
+    private void AnalyzePersistence_Click(object sender, RoutedEventArgs e)
+    {
+        _persistenceFindingRows.Clear();
+        foreach (var finding in _persistenceRiskAnalyzer.Analyze(_taskRows, _serviceRows, _driverRows))
+            _persistenceFindingRows.Add(finding);
+        PersistenceRiskStatus.Text = _persistenceFindingRows.Count == 0
+            ? "Подозрительных признаков по текущим правилам не найдено. Это не доказывает безопасность."
+            : $"Требуют ручной проверки: {_persistenceFindingRows.Count}. Это эвристические признаки, не вердикт о заражении.";
+    }
 
     private async void RefreshWindowsEvents_Click(object sender, RoutedEventArgs e)
     {

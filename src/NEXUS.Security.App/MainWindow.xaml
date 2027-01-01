@@ -164,6 +164,7 @@
                         <TextBlock Text="Планировщик задач, службы и драйверы. Только чтение: NEXUS не запускает, не останавливает и не отключает системные компоненты. Неизвестное имя или путь сами по себе не доказывают заражение." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="PersistenceRefreshButton" Content="Собрать инвентаризацию" Click="RefreshPersistenceInventory_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,8" BorderThickness="0"/>
+                            <Button Content="Анализ признаков риска" Click="AnalyzePersistence_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" BorderThickness="0" Margin="8,0,0,0"/>
                             <TextBlock x:Name="PersistenceStatus" Text="Инвентаризация не запускалась." Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </StackPanel>
                         <TextBlock x:Name="PersistenceWarnings" Text="" Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,6,0,0"/>
@@ -176,7 +177,8 @@
                                     <DataGridTextColumn Header="Путь" Binding="{Binding TaskPath}" Width="2*"/>
                                     <DataGridTextColumn Header="Состояние" Binding="{Binding State}" Width="100"/>
                                     <DataGridTextColumn Header="Автор" Binding="{Binding Author}" Width="1.5*"/>
-                                    <DataGridTextColumn Header="Описание" Binding="{Binding Description}" Width="3*"/>
+                                    <DataGridTextColumn Header="Описание" Binding="{Binding Description}" Width="2*"/>
+                                    <DataGridTextColumn Header="Действие" Binding="{Binding ActionCommand}" Width="3*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </TabItem>
@@ -204,6 +206,21 @@
                                     <DataGridTextColumn Header="Путь" Binding="{Binding ImagePath}" Width="3*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
+                        </TabItem>
+
+                        <TabItem Header="Признаки риска">
+                            <DockPanel>
+                                <TextBlock x:Name="PersistenceRiskStatus" DockPanel.Dock="Top" Text="Сначала собери инвентаризацию, затем запусти анализ." Foreground="#E5B36D" TextWrapping="Wrap" Margin="8"/>
+                                <DataGrid x:Name="PersistenceFindingsGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Тип" Binding="{Binding SourceType}" Width="100"/>
+                                        <DataGridTextColumn Header="Объект" Binding="{Binding Name}" Width="1.5*"/>
+                                        <DataGridTextColumn Header="Приоритет" Binding="{Binding Risk}" Width="160"/>
+                                        <DataGridTextColumn Header="Признак" Binding="{Binding Evidence}" Width="2.5*"/>
+                                        <DataGridTextColumn Header="Команда / путь" Binding="{Binding CommandOrPath}" Width="3*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
                         </TabItem>
                     </TabControl>
                 </DockPanel>

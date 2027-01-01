@@ -54,7 +54,7 @@ public sealed class FileInventoryService
                         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or ArgumentException) { }
                     }
                 }
-                catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or DirectoryNotFoundException) { }
+                catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { }
                 visited++;
                 if (visited % 20 == 0) progress?.Report(visited);
             }

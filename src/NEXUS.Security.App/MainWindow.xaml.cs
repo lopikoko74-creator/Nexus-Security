@@ -26,6 +26,10 @@ public partial class MainWindow : Window
     private readonly ProcessBehaviorAnalyzer _behaviorAnalyzer = new();
     private readonly PeInspectionService _peInspector = new();
     private readonly WindowsDefenderService _defender = new();
+    private readonly WindowsPersistenceInventoryService _persistenceInventory = new();
+    private readonly ObservableCollection<ScheduledTaskEntry> _taskRows = new();
+    private readonly ObservableCollection<WindowsServiceEntry> _serviceRows = new();
+    private readonly ObservableCollection<WindowsDriverEntry> _driverRows = new();
     private CancellationTokenSource? _defenderScanCancellation;
     private readonly ObservableCollection<PeInspectionResult> _peRows = new();
     private readonly ObservableCollection<ProcessBehaviorFinding> _behaviorRows = new();
@@ -62,6 +66,9 @@ public partial class MainWindow : Window
         BehaviorGrid.ItemsSource = _behaviorRows;
         PeGrid.ItemsSource = _peRows;
         DefenderStatus.Text = "Нажми «Обновить статус», чтобы получить сведения от Windows Defender.";
+        ScheduledTasksGrid.ItemsSource = _taskRows;
+        ServicesGrid.ItemsSource = _serviceRows;
+        DriversGrid.ItemsSource = _driverRows;
         ScanPathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
         RealtimePathBox.Text = Directory.Exists(downloads) ? downloads : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -422,6 +429,37 @@ public partial class MainWindow : Window
         }
     }
 
+
+
+    private async void RefreshPersistenceInventory_Click(object sender, RoutedEventArgs e)
+    {
+        PersistenceRefreshButton.IsEnabled = false;
+        PersistenceStatus.Text = "Чтение планировщика задач, служб и драйверов Windows…";
+        _taskRows.Clear();
+        _serviceRows.Clear();
+        _driverRows.Clear();
+        try
+        {
+            var snapshot = await _persistenceInventory.CaptureAsync();
+            foreach (var item in snapshot.Tasks) _taskRows.Add(item);
+            foreach (var item in snapshot.Services) _serviceRows.Add(item);
+            foreach (var item in snapshot.Drivers) _driverRows.Add(item);
+            PersistenceStatus.Text =
+                $"Задач: {_taskRows.Count} · Служб: {_serviceRows.Count} · Драйверов: {_driverRows.Count} · " +
+                $"Снимок: {snapshot.CapturedAtUtc.ToLocalTime():g}" +
+                (snapshot.Warnings.Count == 0 ? string.Empty : $" · Предупреждений: {snapshot.Warnings.Count}");
+            PersistenceWarnings.Text = snapshot.Warnings.Count == 0
+                ? "Только чтение. Ничего не запускалось и не изменялось."
+                : string.Join(Environment.NewLine, snapshot.Warnings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or
+                                   System.ComponentModel.Win32Exception or System.Text.Json.JsonException or
+                                   PlatformNotSupportedException or OperationCanceledException)
+        {
+            PersistenceStatus.Text = $"Инвентаризация не завершена: {ex.Message}";
+        }
+        finally { PersistenceRefreshButton.IsEnabled = true; }
+    }
 
     private async void RefreshDefenderStatus_Click(object sender, RoutedEventArgs e)
     {

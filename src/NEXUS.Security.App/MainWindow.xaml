@@ -131,6 +131,58 @@
                 </DockPanel>
             </TabItem>
 
+
+            <TabItem Header="Службы и задачи">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Инвентаризация системных точек запуска" FontSize="19" FontWeight="SemiBold"/>
+                        <TextBlock Text="Планировщик задач, службы и драйверы. Только чтение: NEXUS не запускает, не останавливает и не отключает системные компоненты. Неизвестное имя или путь сами по себе не доказывают заражение." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="PersistenceRefreshButton" Content="Собрать инвентаризацию" Click="RefreshPersistenceInventory_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,8" BorderThickness="0"/>
+                            <TextBlock x:Name="PersistenceStatus" Text="Инвентаризация не запускалась." Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="PersistenceWarnings" Text="" Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <TabControl Background="#18212D" BorderBrush="#344253" Foreground="#EAF0F6">
+                        <TabItem Header="Задачи планировщика">
+                            <DataGrid x:Name="ScheduledTasksGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Задача" Binding="{Binding Name}" Width="1.5*"/>
+                                    <DataGridTextColumn Header="Путь" Binding="{Binding TaskPath}" Width="2*"/>
+                                    <DataGridTextColumn Header="Состояние" Binding="{Binding State}" Width="100"/>
+                                    <DataGridTextColumn Header="Автор" Binding="{Binding Author}" Width="1.5*"/>
+                                    <DataGridTextColumn Header="Описание" Binding="{Binding Description}" Width="3*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </TabItem>
+                        <TabItem Header="Службы">
+                            <DataGrid x:Name="ServicesGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Имя" Binding="{Binding Name}" Width="1.3*"/>
+                                    <DataGridTextColumn Header="Служба" Binding="{Binding DisplayName}" Width="2*"/>
+                                    <DataGridTextColumn Header="Состояние" Binding="{Binding State}" Width="100"/>
+                                    <DataGridTextColumn Header="Запуск" Binding="{Binding StartMode}" Width="100"/>
+                                    <DataGridTextColumn Header="Учётная запись" Binding="{Binding StartName}" Width="1.5*"/>
+                                    <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="70"/>
+                                    <DataGridTextColumn Header="Исполняемый путь" Binding="{Binding ImagePath}" Width="3*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </TabItem>
+                        <TabItem Header="Драйверы">
+                            <DataGrid x:Name="DriversGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Имя" Binding="{Binding Name}" Width="1.3*"/>
+                                    <DataGridTextColumn Header="Драйвер" Binding="{Binding DisplayName}" Width="2*"/>
+                                    <DataGridTextColumn Header="Состояние" Binding="{Binding State}" Width="100"/>
+                                    <DataGridTextColumn Header="Запуск" Binding="{Binding StartMode}" Width="100"/>
+                                    <DataGridTextColumn Header="Тип" Binding="{Binding ServiceType}" Width="1.5*"/>
+                                    <DataGridTextColumn Header="Путь" Binding="{Binding ImagePath}" Width="3*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </TabItem>
+                    </TabControl>
+                </DockPanel>
+            </TabItem>
             <TabItem Header="Microsoft Defender">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="16">

@@ -521,6 +521,9 @@ public partial class MainWindow : Window
 
             var trusted = _signatureRows.Count(x => x.IsTrusted);
             var unsupported = _signatureRows.Count(x => !x.IsSupportedPlatform);
+            SignatureTotalValue.Text = _signatureRows.Count.ToString("N0");
+            SignatureTrustedValue.Text = trusted.ToString("N0");
+            SignatureOtherValue.Text = (_signatureRows.Count - trusted).ToString("N0");
             SignatureStatus.Text = $"Проверено: {_signatureRows.Count}; доверенных по политике Windows: {trusted}; неподдерживаемая платформа: {unsupported}. Отсутствие доверенной подписи не доказывает заражение.";
         }
         finally
@@ -601,6 +604,14 @@ public partial class MainWindow : Window
             _lastEventSnapshot = snapshot;
             foreach (var item in snapshot.Events) _eventRows.Add(item);
             WindowsEventsStatus.Text = $"Событий: {_eventRows.Count} · Период: {snapshot.LookbackDays} дней · Снимок: {snapshot.CapturedAtUtc.ToLocalTime():g}";
+            var criticalEvents = _eventRows.Count(x =>
+                x.Level.Contains("Critical", StringComparison.OrdinalIgnoreCase) ||
+                x.Level.Contains("Крит", StringComparison.OrdinalIgnoreCase) ||
+                x.Level.Contains("Error", StringComparison.OrdinalIgnoreCase) ||
+                x.Level.Contains("Ошибка", StringComparison.OrdinalIgnoreCase));
+            WindowsEventsTotalValue.Text = _eventRows.Count.ToString("N0");
+            WindowsEventsCriticalValue.Text = criticalEvents.ToString("N0");
+            WindowsEventsWarningValue.Text = snapshot.Warnings.Count.ToString("N0");
             WindowsEventsWarnings.Text = snapshot.Warnings.Count == 0
                 ? "Только чтение. События не изменяются и не отправляются в сеть."
                 : string.Join(Environment.NewLine, snapshot.Warnings);
@@ -790,6 +801,11 @@ public partial class MainWindow : Window
         {
             var entries = _actionAudit.ReadAll();
             foreach (var entry in entries) _actionAuditRows.Add(entry);
+            ActionAuditCountValue.Text = entries.Count.ToString("N0");
+            ActionAuditActionsValue.Text = entries.Select(x => x.Action).Distinct(StringComparer.OrdinalIgnoreCase).Count().ToString("N0");
+            ActionAuditFailedValue.Text = entries.Count(x =>
+                x.Outcome.Contains("failed", StringComparison.OrdinalIgnoreCase) ||
+                x.Outcome.Contains("error", StringComparison.OrdinalIgnoreCase)).ToString("N0");
             ActionAuditStatus.Text = $"Целостность подтверждена · записей: {entries.Count} · последнее событие: " +
                 (entries.Count == 0 ? "нет" : entries[^1].TimestampUtc.ToLocalTime().ToString("g"));
             AuditExportButton.IsEnabled = entries.Count > 0;
@@ -852,6 +868,11 @@ public partial class MainWindow : Window
         _quarantineRows.Clear();
         foreach (var entry in _quarantine.GetEntries()) _quarantineRows.Add(entry);
         var totalBytes = _quarantineRows.Sum(entry => entry.SizeBytes);
+        QuarantineCountValue.Text = _quarantineRows.Count.ToString("N0");
+        QuarantineSizeValue.Text = $"{totalBytes / 1024d / 1024:F2} МБ";
+        QuarantineNewestValue.Text = _quarantineRows.Count == 0
+            ? "Нет данных"
+            : _quarantineRows.Max(x => x.QuarantinedAtUtc).ToLocalTime().ToString("dd.MM HH:mm");
         QuarantineStatus.Text = $"Объектов: {_quarantineRows.Count} · общий объём: {totalBytes / 1024d / 1024:F2} МБ.";
     }
 
@@ -1129,6 +1150,9 @@ public partial class MainWindow : Window
 
         TryAudit("pe.inspect", "completed", $"files={_peRows.Count}; errors={_peRows.Count(x => x.SignatureStatus == "Не удалось проверить")}");
         var signedTable = _peRows.Count(x => x.HasAuthenticodeCertificateTable);
+        PeTotalValue.Text = _peRows.Count.ToString("N0");
+        PeCertificateTableValue.Text = signedTable.ToString("N0");
+        PeFailedValue.Text = _peRows.Count(x => x.SignatureStatus == "Не удалось проверить").ToString("N0");
         PeStatus.Text = $"Обработано: {_peRows.Count}; таблица сертификатов присутствует: {signedTable}. " +
             "Действительность и доверие подписи этим модулем не проверяются.";
     }

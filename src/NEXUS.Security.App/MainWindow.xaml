@@ -277,6 +277,17 @@
                             <Button Content="Копировать путь" Click="CopyPePath_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" Margin="8,0,0,0" BorderThickness="0"/>
                         </WrapPanel>
                         <TextBlock x:Name="PeStatus" Text="Файлы не выбраны." Foreground="#9AA8B8" Margin="0,7,0,0"/>
+<UniformGrid Columns="3" Margin="0,2,0,10">
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ФАЙЛОВ ПРОВЕРЕНО" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="PeTotalValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ТАБЛИЦА СЕРТИФИКАТОВ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="PeCertificateTableValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ОШИБКИ АНАЛИЗА" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="PeFailedValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
                     </StackPanel>
                     <DataGrid x:Name="PeGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
                         <DataGrid.Columns>
@@ -306,6 +317,17 @@
                             <TextBlock x:Name="WindowsEventsStatus" Text="Аудит не запускался." Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </StackPanel>
                         <TextBlock x:Name="WindowsEventsWarnings" Text="" Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,6,0,0"/>
+<UniformGrid Columns="3" Margin="0,2,0,10">
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="СОБЫТИЙ ПОЛУЧЕНО" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="WindowsEventsTotalValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="КРИТИЧЕСКИЕ / ОШИБКИ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="WindowsEventsCriticalValue" Text="—" Foreground="#F0B66D" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ПРЕДУПРЕЖДЕНИЯ ДОСТУПА" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="WindowsEventsWarningValue" Text="—" Foreground="#F0B66D" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
                     </StackPanel>
                     <DataGrid x:Name="WindowsEventsGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
                         <DataGrid.Columns>
@@ -524,6 +546,17 @@
                             <Button Content="Копировать сведения" Click="CopySignatureDetails_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" Margin="8,0,0,0" BorderThickness="0"/>
                         </WrapPanel>
                         <TextBlock x:Name="SignatureStatus" Text="Файлы не выбраны." Foreground="#9AA8B8" Margin="0,7,0,0"/>
+<UniformGrid Columns="3" Margin="0,2,0,10">
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ФАЙЛОВ ПРОВЕРЕНО" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="SignatureTotalValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ДОВЕРЕНЫ WINDOWS" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="SignatureTrustedValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="НЕ ДОВЕРЕНЫ / БЕЗ ПОДПИСИ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="SignatureOtherValue" Text="—" Foreground="#F0B66D" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
                     </StackPanel>
                     <DataGrid x:Name="SignatureGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
                         <DataGrid.Columns>
@@ -550,6 +583,17 @@
                             <Button Content="Копировать исходный путь" Click="CopyQuarantinePath_Click" Background="#263647" Foreground="#EAF0F6" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
                         </WrapPanel>
                         <TextBlock x:Name="QuarantineStatus" Text="Карантин не загружен" Foreground="#9AA8B8" Margin="0,8,0,0"/>
+<UniformGrid Columns="3" Margin="0,2,0,10">
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ОБЪЕКТОВ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="QuarantineCountValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ОБЩИЙ ОБЪЁМ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="QuarantineSizeValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ПОСЛЕДНИЙ ОБЪЕКТ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="QuarantineNewestValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
                     </StackPanel>
                     <DataGrid x:Name="QuarantineGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectedIndex="-1" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
                         <DataGrid.Columns>
@@ -592,6 +636,17 @@
                             <Button x:Name="AuditRefreshButton" Content="Проверить целостность и обновить" Click="RefreshActionAudit_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,8" BorderThickness="0"/>
                             <Button x:Name="AuditExportButton" Content="Экспорт JSON" Click="ExportActionAudit_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" Margin="8,0,0,0" BorderThickness="0"/>
                             <TextBlock x:Name="ActionAuditStatus" Text="Журнал ещё не прочитан." Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
+<UniformGrid Columns="3" Margin="0,2,0,10">
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ЗАПИСЕЙ В ЖУРНАЛЕ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="ActionAuditCountValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="РАЗНЫХ ДЕЙСТВИЙ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="ActionAuditActionsValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ЗАПИСЕЙ С ОШИБКОЙ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="ActionAuditFailedValue" Text="—" Foreground="#F0B66D" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
                         </StackPanel>
                     </StackPanel>
                     <DataGrid x:Name="ActionAuditGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">

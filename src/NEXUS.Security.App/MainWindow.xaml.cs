@@ -207,6 +207,93 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ExportFilteredGridCsv_Click(System.Windows.Controls.DataGrid grid, System.Windows.Controls.TextBlock status,
+        string title, string prefix)
+    {
+        var view = System.Windows.Data.CollectionViewSource.GetDefaultView(grid.ItemsSource);
+        var rows = view?.Cast<object>().ToArray() ?? Array.Empty<object>();
+        ExportRowsToCsv(rows, status, title, prefix);
+    }
+
+    private static string CsvCell(object? value)
+    {
+        var text = value switch
+        {
+            null => string.Empty,
+            DateTime date => date.ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+            DateTimeOffset date => date.ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+            _ => Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
+        };
+        return "\"" + text.Replace("\"", "\"\"") + "\"";
+    }
+
+    private void ExportRowsToCsv(object[] rows, System.Windows.Controls.TextBlock status,
+        string title, string prefix)
+    {
+        if (rows.Length == 0) { status.Text = "Нет строк для экспорта с текущими фильтрами."; return; }
+        var properties = rows[0].GetType().GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+            .Where(property => property.GetIndexParameters().Length == 0 &&
+                (property.PropertyType.IsPrimitive || property.PropertyType.IsEnum ||
+                 property.PropertyType == typeof(string) || property.PropertyType == typeof(decimal) ||
+                 property.PropertyType == typeof(DateTime) || property.PropertyType == typeof(DateTimeOffset) ||
+                 Nullable.GetUnderlyingType(property.PropertyType) is Type underlying &&
+                 (underlying.IsPrimitive || underlying.IsEnum || underlying == typeof(decimal) ||
+                  underlying == typeof(DateTime) || underlying == typeof(DateTimeOffset))))
+            .ToArray();
+        if (properties.Length == 0) { status.Text = "Нет доступных простых полей для CSV."; return; }
+
+        var dialog = new SaveFileDialog { Title = title, Filter = "CSV UTF-8 (*.csv)|*.csv", DefaultExt = ".csv",
+            AddExtension = true, FileName = $"{prefix}-{DateTime.Now:yyyyMMdd-HHmmss}.csv", OverwritePrompt = true };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            var lines = new List<string>(rows.Length + 1)
+            {
+                string.Join(",", properties.Select(property => CsvCell(property.Name)))
+            };
+            foreach (var row in rows)
+                lines.Add(string.Join(",", properties.Select(property =>
+                {
+                    try { return CsvCell(property.GetValue(row)); }
+                    catch (Exception) { return CsvCell("[unavailable]"); }
+                })));
+            File.WriteAllText(dialog.FileName, string.Join(Environment.NewLine, lines) + Environment.NewLine,
+                new System.Text.UTF8Encoding(true));
+            status.Text = $"Экспортировано строк CSV: {rows.Length} (с учётом текущих фильтров).";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                   System.Security.SecurityException)
+        {
+            App.ErrorAnalyzer.Record(ex, "Экспорт отфильтрованных результатов CSV");
+            status.Text = $"CSV-экспорт не выполнен: {ex.Message}";
+        }
+    }
+
+    private void PeGrid_ExportCsv_Click(object sender, RoutedEventArgs e) => ExportFilteredGridCsv_Click(PeGrid, PeStatus, "CSV PE-анализ", "NEXUS-PE");
+    private void WindowsEventsGrid_ExportCsv_Click(object sender, RoutedEventArgs e) => ExportFilteredGridCsv_Click(WindowsEventsGrid, WindowsEventsStatus, "CSV события Windows", "NEXUS-Windows-Events");
+    private void SignatureGrid_ExportCsv_Click(object sender, RoutedEventArgs e) => ExportFilteredGridCsv_Click(SignatureGrid, SignatureStatus, "CSV Authenticode", "NEXUS-Authenticode");
+    private void QuarantineGrid_ExportCsv_Click(object sender, RoutedEventArgs e) => ExportFilteredGridCsv_Click(QuarantineGrid, QuarantineStatus, "CSV карантин", "NEXUS-Quarantine");
+    private void ActionAuditGrid_ExportCsv_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var verified = _actionAudit.ReadAll();
+            var selected = SelectedFilter(ActionAuditOutcomeFilter);
+            var rows = verified.Where(entry =>
+                MatchesGridSearch(entry, ActionAuditSearchBox.Text.Trim()) &&
+                MatchesGridCategory(entry, "Outcome", selected)).Cast<object>().ToArray();
+            ExportRowsToCsv(rows, ActionAuditStatus, "CSV проверенный журнал действий", "NEXUS-Actions");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                   System.Security.SecurityException)
+        {
+            App.ErrorAnalyzer.Record(ex, "Проверка целостности перед CSV-экспортом журнала действий");
+            ActionAuditStatus.Text = $"CSV-экспорт заблокирован: {ex.Message}";
+            MessageBox.Show(this, "Журнал не прошёл проверку целостности. CSV-экспорт отменён.\\n\\n" + ex.Message,
+                "NEXUS Security — журнал повреждён", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void PeSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
         ApplyGridSearch(PeGrid, PeSearchBox.Text, "Architecture", SelectedFilter(PeArchitectureFilter));
     private void PeArchitectureFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>

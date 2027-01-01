@@ -866,6 +866,93 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CopyQuarantinePath_Click(object sender, RoutedEventArgs e)
+    {
+        if (QuarantineGrid.SelectedItem is not QuarantineEntry entry ||
+            string.IsNullOrWhiteSpace(entry.OriginalPath))
+        {
+            QuarantineStatus.Text = "Выбери объект с доступным исходным путём.";
+            return;
+        }
+        try
+        {
+            Clipboard.SetText(entry.OriginalPath);
+            QuarantineStatus.Text = "Исходный путь скопирован.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
+        {
+            QuarantineStatus.Text = $"Не удалось скопировать путь: {ex.Message}";
+        }
+    }
+
+    private void CopyPePath_Click(object sender, RoutedEventArgs e)
+    {
+        if (PeGrid.SelectedItem is not PeInspectionResult result ||
+            string.IsNullOrWhiteSpace(result.FilePath))
+        {
+            PeStatus.Text = "Выбери PE-результат с доступным путём.";
+            return;
+        }
+        try
+        {
+            Clipboard.SetText(result.FilePath);
+            PeStatus.Text = $"Путь скопирован: {result.FileName}";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
+        {
+            PeStatus.Text = $"Не удалось скопировать путь: {ex.Message}";
+        }
+    }
+
+    private void CopySignaturePath_Click(object sender, RoutedEventArgs e)
+    {
+        if (SignatureGrid.SelectedItem is not AuthenticodeVerificationResult result ||
+            string.IsNullOrWhiteSpace(result.FilePath))
+        {
+            SignatureStatus.Text = "Выбери результат проверки подписи с доступным путём.";
+            return;
+        }
+        try
+        {
+            Clipboard.SetText(result.FilePath);
+            SignatureStatus.Text = "Путь к проверенному файлу скопирован.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
+        {
+            SignatureStatus.Text = $"Не удалось скопировать путь: {ex.Message}";
+        }
+    }
+
+    private void CopySignatureDetails_Click(object sender, RoutedEventArgs e)
+    {
+        if (SignatureGrid.SelectedItem is not AuthenticodeVerificationResult result)
+        {
+            SignatureStatus.Text = "Сначала выбери результат проверки подписи.";
+            return;
+        }
+
+        var details = string.Join(Environment.NewLine,
+            $"Файл: {result.FilePath}",
+            $"Платформа поддерживается: {result.IsSupportedPlatform}",
+            $"Доверие Windows: {result.IsTrusted}",
+            $"Код: {result.StatusCode}",
+            $"Издатель: {result.SignerSubject ?? "—"}",
+            $"Отпечаток: {result.Thumbprint ?? "—"}",
+            $"Результат: {result.Summary}",
+            $"Проверено UTC: {result.CheckedAtUtc:O}",
+            "Примечание: доверенная подпись не гарантирует безопасность; проверка отзыва по сети отключена.");
+
+        try
+        {
+            Clipboard.SetText(details);
+            SignatureStatus.Text = "Сведения Authenticode скопированы.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
+        {
+            SignatureStatus.Text = $"Не удалось скопировать сведения: {ex.Message}";
+        }
+    }
+
     private void RestoreQuarantine_Click(object sender, RoutedEventArgs e)
     {
         if (QuarantineGrid.SelectedItem is not QuarantineEntry entry) return;

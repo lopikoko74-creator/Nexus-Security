@@ -5,12 +5,7 @@
         MinHeight="680" MinWidth="1000" WindowStartupLocation="CenterScreen"
         Background="#0D141D" Foreground="#EAF0F6">
     <Grid Margin="20">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <DockPanel Grid.Row="0" Margin="0,0,0,16">
             <StackPanel>
                 <TextBlock Text="NEXUS SECURITY" FontSize="27" FontWeight="Bold" Foreground="#46D6A0"/>
@@ -22,28 +17,18 @@
         </DockPanel>
         <Border Grid.Row="1" Background="#18212D" CornerRadius="12" Padding="13" Margin="0,0,0,14">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Обновить сведения" Click="RefreshOverview_Click"
-                        Background="#263647" Foreground="#EAF0F6" Padding="14,8" BorderThickness="0"/>
-                <TextBlock x:Name="SystemSummary" Text="Сбор сведений о системе…" Foreground="#D7E1EA"
-                           VerticalAlignment="Center" TextWrapping="Wrap"/>
+                <Button DockPanel.Dock="Right" Content="Обновить сведения" Click="RefreshOverview_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" BorderThickness="0"/>
+                <TextBlock x:Name="SystemSummary" Text="Сбор сведений о системе…" Foreground="#D7E1EA" VerticalAlignment="Center" TextWrapping="Wrap"/>
             </DockPanel>
         </Border>
         <TabControl Grid.Row="2" Background="#18212D" BorderBrush="#344253" Foreground="#EAF0F6">
             <TabItem Header="Обзор и процессы">
                 <Grid Margin="12">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <UniformGrid Grid.Row="0" Columns="3" Margin="0,0,0,12">
-                        <Border Background="#202C3A" CornerRadius="9" Padding="12" Margin="0,0,6,0">
-                            <StackPanel><TextBlock Text="CPU / максимум процесса" Foreground="#9AA8B8"/><TextBlock x:Name="CpuValue" Text="—" FontSize="23" FontWeight="SemiBold"/></StackPanel>
-                        </Border>
-                        <Border Background="#202C3A" CornerRadius="9" Padding="12" Margin="6,0">
-                            <StackPanel><TextBlock Text="Процессов" Foreground="#9AA8B8"/><TextBlock x:Name="ProcessCountValue" Text="—" FontSize="23" FontWeight="SemiBold"/></StackPanel>
-                        </Border>
-                        <Border Background="#202C3A" CornerRadius="9" Padding="12" Margin="6,0,0,0">
-                            <StackPanel><TextBlock Text="Наблюдение" Foreground="#9AA8B8"/><TextBlock x:Name="MonitorValue" Text="Не запущено" FontSize="19" FontWeight="SemiBold"/></StackPanel>
-                        </Border>
+                        <Border Background="#202C3A" CornerRadius="9" Padding="12" Margin="0,0,6,0"><StackPanel><TextBlock Text="CPU / максимум процесса" Foreground="#9AA8B8"/><TextBlock x:Name="CpuValue" Text="—" FontSize="23" FontWeight="SemiBold"/></StackPanel></Border>
+                        <Border Background="#202C3A" CornerRadius="9" Padding="12" Margin="6,0"><StackPanel><TextBlock Text="Процессов" Foreground="#9AA8B8"/><TextBlock x:Name="ProcessCountValue" Text="—" FontSize="23" FontWeight="SemiBold"/></StackPanel></Border>
+                        <Border Background="#202C3A" CornerRadius="9" Padding="12" Margin="6,0,0,0"><StackPanel><TextBlock Text="Наблюдение" Foreground="#9AA8B8"/><TextBlock x:Name="MonitorValue" Text="Не запущено" FontSize="19" FontWeight="SemiBold"/></StackPanel></Border>
                     </UniformGrid>
                     <DockPanel Grid.Row="1" Margin="0,0,0,10">
                         <StackPanel Orientation="Horizontal">
@@ -53,10 +38,7 @@
                         </StackPanel>
                         <TextBlock x:Name="StatusText" DockPanel.Dock="Right" Text="Готово" Foreground="#9AA8B8" VerticalAlignment="Center"/>
                     </DockPanel>
-                    <DataGrid Grid.Row="2" x:Name="ProcessGrid" AutoGenerateColumns="False" IsReadOnly="True"
-                              Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D"
-                              AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal"
-                              HorizontalGridLinesBrush="#344253" HeadersVisibility="Column">
+                    <DataGrid Grid.Row="2" x:Name="ProcessGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253" HeadersVisibility="Column">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Процесс" Binding="{Binding Name}" Width="1.5*"/>
                             <DataGridTextColumn Header="Категория" Binding="{Binding Classification}" Width="1.5*"/>
@@ -72,17 +54,14 @@
                 <DockPanel Margin="12">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock Text="Установленные приложения" FontSize="18" FontWeight="SemiBold"/>
-                        <TextBlock Text="Выбери программы галочками. NEXUS запускает только зарегистрированный деинсталлятор; остаточные файлы пока не удаляются автоматически." Foreground="#AAB8C6" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <TextBlock Text="Выбери программы галочками. NEXUS запускает только зарегистрированный EXE-деинсталлятор; остаточные файлы пока не удаляются автоматически." Foreground="#AAB8C6" TextWrapping="Wrap" Margin="0,5,0,8"/>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="Найти программы" Click="LoadApplications_Click" Background="#263647" Foreground="#EAF0F6" Padding="13,8" BorderThickness="0"/>
                             <Button Content="Удалить выбранные" Click="UninstallSelected_Click" Background="#D58A45" Foreground="#1A120A" FontWeight="Bold" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
                             <TextBlock x:Name="AppsStatus" Text="Не загружено" Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </StackPanel>
                     </StackPanel>
-                    <DataGrid x:Name="AppsGrid" AutoGenerateColumns="False" CanUserAddRows="False"
-                              Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D"
-                              AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal"
-                              HorizontalGridLinesBrush="#344253">
+                    <DataGrid x:Name="AppsGrid" AutoGenerateColumns="False" CanUserAddRows="False" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
                         <DataGrid.Columns>
                             <DataGridCheckBoxColumn Header="Выбрать" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
                             <DataGridTextColumn Header="Программа" Binding="{Binding DisplayName}" Width="2*"/>
@@ -101,10 +80,7 @@
                         <TextBlock Text="Только просмотр. Наличие записи не означает заражение. Отключение пока не выполняется." Foreground="#AAB8C6" Margin="0,5,0,8"/>
                         <Button Content="Проверить автозагрузку" Click="LoadStartup_Click" HorizontalAlignment="Left" Background="#263647" Foreground="#EAF0F6" Padding="13,8" BorderThickness="0"/>
                     </StackPanel>
-                    <DataGrid x:Name="StartupGrid" AutoGenerateColumns="False" IsReadOnly="True"
-                              Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D"
-                              AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal"
-                              HorizontalGridLinesBrush="#344253">
+                    <DataGrid x:Name="StartupGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Имя" Binding="{Binding Name}" Width="1.5*"/>
                             <DataGridTextColumn Header="Область" Binding="{Binding Source}" Width="1.5*"/>
@@ -124,10 +100,7 @@
                         </DockPanel>
                         <TextBlock x:Name="ScanStatus" Text="Укажи файл или папку для проверки." Foreground="#9AA8B8" Margin="0,7,0,0"/>
                     </StackPanel>
-                    <DataGrid x:Name="FindingsGrid" AutoGenerateColumns="False" IsReadOnly="True"
-                              Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D"
-                              AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal"
-                              HorizontalGridLinesBrush="#344253">
+                    <DataGrid x:Name="FindingsGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Уровень" Binding="{Binding Severity}" Width="100"/>
                             <DataGridTextColumn Header="Категория" Binding="{Binding Category}" Width="1.3*"/>
@@ -149,10 +122,7 @@
                             <TextBlock x:Name="CleanupStatus" Text="Очистка не запускалась" Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </StackPanel>
                     </StackPanel>
-                    <DataGrid x:Name="CleanupGrid" AutoGenerateColumns="False" CanUserAddRows="False"
-                              Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D"
-                              AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal"
-                              HorizontalGridLinesBrush="#344253">
+                    <DataGrid x:Name="CleanupGrid" AutoGenerateColumns="False" CanUserAddRows="False" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
                         <DataGrid.Columns>
                             <DataGridCheckBoxColumn Header="Удалить" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
                             <DataGridTextColumn Header="Размер" Binding="{Binding SizeDisplay}" Width="90"/>
@@ -168,23 +138,22 @@
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock Text="Анализ пользовательских файлов" FontSize="18" FontWeight="SemiBold"/>
                         <TextBlock Text="NEXUS читает метаданные, а не содержимое документов. Частоту использования Windows не всегда хранит; достоверную историю можно собирать только после включения отдельного локального журнала." Foreground="#AAB8C6" TextWrapping="Wrap" Margin="0,5,0,8"/>
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Анализировать папку" Click="AnalyzeFiles_Click" Background="#263647" Foreground="#EAF0F6" Padding="13,8" BorderThickness="0" Margin="8,0,0,0"/>
-                            <TextBox x:Name="FilePathBox" Text="" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" Padding="9"/>
-                        </DockPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Анализировать папку" Click="AnalyzeFiles_Click" Background="#263647" Foreground="#EAF0F6" Padding="13,8" BorderThickness="0"/>
+                            <Button Content="В корзину выбранные" Click="DeleteSelectedFiles_Click" Background="#D58A45" Foreground="#1A120A" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
+                        </StackPanel>
+                        <TextBox x:Name="FilePathBox" Text="" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" Padding="9" Margin="0,8,0,0"/>
                         <TextBlock x:Name="FileAnalysisStatus" Text="Выбери папку для анализа." Foreground="#9AA8B8" Margin="0,7,0,0"/>
                     </StackPanel>
-                    <DataGrid x:Name="FilesGrid" AutoGenerateColumns="False" IsReadOnly="True"
-                              Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D"
-                              AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal"
-                              HorizontalGridLinesBrush="#344253">
+                    <DataGrid x:Name="FilesGrid" AutoGenerateColumns="False" IsReadOnly="False" CanUserAddRows="False" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Размер" Binding="{Binding SizeDisplay}" Width="90"/>
-                            <DataGridTextColumn Header="Категория" Binding="{Binding Category}" Width="140"/>
-                            <DataGridTextColumn Header="Изменён" Binding="{Binding LastWriteTime}" Width="150"/>
-                            <DataGridTextColumn Header="Последний доступ*" Binding="{Binding LastAccessTime}" Width="150"/>
-                            <DataGridTextColumn Header="Рекомендация" Binding="{Binding Recommendation}" Width="2*"/>
-                            <DataGridTextColumn Header="Путь" Binding="{Binding Path}" Width="3*"/>
+                            <DataGridCheckBoxColumn Header="Выбрать" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
+                            <DataGridTextColumn Header="Размер" Binding="{Binding SizeDisplay}" IsReadOnly="True" Width="90"/>
+                            <DataGridTextColumn Header="Категория" Binding="{Binding Category}" IsReadOnly="True" Width="140"/>
+                            <DataGridTextColumn Header="Изменён" Binding="{Binding LastWriteTime}" IsReadOnly="True" Width="150"/>
+                            <DataGridTextColumn Header="Последний доступ*" Binding="{Binding LastAccessTime}" IsReadOnly="True" Width="150"/>
+                            <DataGridTextColumn Header="Рекомендация" Binding="{Binding Recommendation}" IsReadOnly="True" Width="2*"/>
+                            <DataGridTextColumn Header="Путь" Binding="{Binding Path}" IsReadOnly="True" Width="3*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

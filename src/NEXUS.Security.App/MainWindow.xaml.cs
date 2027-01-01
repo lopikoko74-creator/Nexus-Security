@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using Microsoft.Win32;
+using Microsoft.VisualBasic.FileIO;
 using NEXUS.Security.Models;
 using NEXUS.Security.Services;
 
@@ -263,6 +264,33 @@ public partial class MainWindow : Window
         var result = _cleanup.DeleteSelected(selected);
         CleanupStatus.Text = $"Удалено: {result.Deleted}; пропущено: {result.Skipped}.";
         PreviewCleanup_Click(this, new RoutedEventArgs());
+    }
+
+    private void DeleteSelectedFiles_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = _fileRows.Where(x => x.IsSelected).ToArray();
+        if (selected.Length == 0) return;
+        var total = selected.Sum(x => x.SizeBytes);
+        if (MessageBox.Show(this,
+                $"Переместить {selected.Length} выбранных файлов (до {total / 1024d / 1024:F1} МБ) в Корзину Windows? Файлы будут доступны для восстановления из Корзины.",
+                "Подтверждение удаления", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+        var moved = 0; var skipped = 0;
+        foreach (var item in selected)
+        {
+            try
+            {
+                if (!File.Exists(item.Path) || (File.GetAttributes(item.Path) & FileAttributes.ReparsePoint) != 0)
+                { skipped++; continue; }
+                FileSystem.DeleteFile(item.Path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+                moved++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                       System.Runtime.InteropServices.COMException)
+            { skipped++; }
+        }
+        FileAnalysisStatus.Text = $"Перемещено в Корзину: {moved}; пропущено: {skipped}.";
+        _fileRows.Clear();
     }
 
     private async void AnalyzeFiles_Click(object sender, RoutedEventArgs e)

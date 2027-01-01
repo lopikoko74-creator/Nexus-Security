@@ -90,7 +90,15 @@ public sealed class QuarantineServiceTests
         Directory.CreateDirectory(vault);
         var id = Guid.NewGuid();
         File.WriteAllText(Path.Combine(vault, id.ToString("N") + ".json"),
-            $"""{"Id":"{{id}}","OriginalPath":"","Sha256":null,"SizeBytes":-1,"QuarantinedAtUtc":"0001-01-01T00:00:00+00:00","StoredFileName":"wrong.bin"}""");
+            System.Text.Json.JsonSerializer.Serialize(new
+            {
+                Id = id,
+                OriginalPath = "",
+                Sha256 = (string?)null,
+                SizeBytes = -1,
+                QuarantinedAtUtc = DateTimeOffset.MinValue,
+                StoredFileName = "wrong.bin"
+            }));
         try
         {
             var service = new QuarantineService(vault);

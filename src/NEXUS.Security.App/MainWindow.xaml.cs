@@ -819,11 +819,51 @@ public partial class MainWindow : Window
         }
     }
 
+    private void RefreshQuarantine_Click(object sender, RoutedEventArgs e) => RefreshQuarantine();
+
     private void RefreshQuarantine()
     {
         _quarantineRows.Clear();
         foreach (var entry in _quarantine.GetEntries()) _quarantineRows.Add(entry);
-        QuarantineStatus.Text = $"Объектов в карантине: {_quarantineRows.Count}.";
+        var totalBytes = _quarantineRows.Sum(entry => entry.SizeBytes);
+        QuarantineStatus.Text = $"Объектов: {_quarantineRows.Count} · общий объём: {totalBytes / 1024d / 1024:F2} МБ.";
+    }
+
+    private void CopyQuarantineHash_Click(object sender, RoutedEventArgs e)
+    {
+        if (QuarantineGrid.SelectedItem is not QuarantineEntry entry)
+        {
+            QuarantineStatus.Text = "Сначала выбери объект карантина.";
+            return;
+        }
+        try
+        {
+            Clipboard.SetText(entry.Sha256);
+            QuarantineStatus.Text = "SHA-256 выбранного объекта скопирован.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
+        {
+            QuarantineStatus.Text = $"Не удалось скопировать SHA-256: {ex.Message}";
+        }
+    }
+
+    private void CopyPeHash_Click(object sender, RoutedEventArgs e)
+    {
+        if (PeGrid.SelectedItem is not PeInspectionResult result ||
+            string.IsNullOrWhiteSpace(result.Sha256) || result.Sha256 == "—")
+        {
+            PeStatus.Text = "Выбери успешно проанализированный файл с рассчитанным SHA-256.";
+            return;
+        }
+        try
+        {
+            Clipboard.SetText(result.Sha256);
+            PeStatus.Text = $"SHA-256 скопирован: {result.FileName}";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
+        {
+            PeStatus.Text = $"Не удалось скопировать SHA-256: {ex.Message}";
+        }
     }
 
     private void RestoreQuarantine_Click(object sender, RoutedEventArgs e)

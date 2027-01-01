@@ -270,7 +270,10 @@
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock Text="Проверка структуры исполняемых файлов" FontSize="18" FontWeight="SemiBold"/>
                         <TextBlock Text="NEXUS читает PE-заголовки, SHA-256 и наличие таблицы сертификатов. Криптографическая проверка Authenticode и доверия Windows вынесена на отдельную вкладку." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
-                        <Button Content="Выбрать файлы для анализа" Click="InspectPeFiles_Click" HorizontalAlignment="Left" Background="#246B55" Foreground="White" Padding="14,8" BorderThickness="0"/>
+                        <WrapPanel>
+                            <Button Content="Выбрать файлы для анализа" Click="InspectPeFiles_Click" Background="#246B55" Foreground="White" Padding="14,8" BorderThickness="0"/>
+                            <Button Content="Копировать SHA-256" Click="CopyPeHash_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" Margin="8,0,0,0" BorderThickness="0"/>
+                        </WrapPanel>
                         <TextBlock x:Name="PeStatus" Text="Файлы не выбраны." Foreground="#9AA8B8" Margin="0,7,0,0"/>
                     </StackPanel>
                     <DataGrid x:Name="PeGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
@@ -460,11 +463,13 @@
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock Text="Локальный карантин NEXUS" FontSize="18" FontWeight="SemiBold"/>
                         <TextBlock Text="В карантин попадают только подтверждённые совпадения. Перед восстановлением проверяется SHA-256; существующие файлы не перезаписываются. Окончательное удаление необратимо." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="Восстановить выбранный" Click="RestoreQuarantine_Click" Background="#246B55" Foreground="White" Padding="13,8" BorderThickness="0"/>
+                        <WrapPanel>
+                            <Button Content="Обновить список" Click="RefreshQuarantine_Click" Background="#263647" Foreground="#EAF0F6" Padding="13,8" BorderThickness="0"/>
+                            <Button Content="Восстановить выбранный" Click="RestoreQuarantine_Click" Background="#246B55" Foreground="White" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
                             <Button Content="Удалить навсегда" Click="DeleteQuarantine_Click" Background="#D58A45" Foreground="#1A120A" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
-                            <TextBlock x:Name="QuarantineStatus" Text="Карантин не загружен" Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                        </StackPanel>
+                            <Button Content="Копировать SHA-256" Click="CopyQuarantineHash_Click" Background="#263647" Foreground="#EAF0F6" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="QuarantineStatus" Text="Карантин не загружен" Foreground="#9AA8B8" Margin="0,8,0,0"/>
                     </StackPanel>
                     <DataGrid x:Name="QuarantineGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectedIndex="-1" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
                         <DataGrid.Columns>

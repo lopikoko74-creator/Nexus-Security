@@ -22,6 +22,8 @@ public partial class MainWindow : Window
     private readonly RealTimeProtectionService _realTimeProtection;
     private bool _closingForProtectionShutdown;
     private readonly QuarantineService _quarantine = new();
+    private readonly SecurityActionAuditLog _actionAudit = new();
+    private readonly ObservableCollection<SecurityActionAuditLog.AuditEntry> _actionAuditRows = new();
     private readonly AuthenticodeVerificationService _authenticode = new();
     private readonly ProcessBehaviorAnalyzer _behaviorAnalyzer = new();
     private readonly PeInspectionService _peInspector = new();
@@ -69,6 +71,7 @@ public partial class MainWindow : Window
         FilesGrid.ItemsSource = _fileRows;
         FindingsGrid.ItemsSource = _findingRows;
         QuarantineGrid.ItemsSource = _quarantineRows;
+        ActionAuditGrid.ItemsSource = _actionAuditRows;
         SignatureGrid.ItemsSource = _signatureRows;
         RefreshQuarantine();
         BehaviorGrid.ItemsSource = _behaviorRows;
@@ -662,6 +665,69 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
         {
             ScanStatus.Text = $"Карантин не выполнен: {ex.Message}";
+        }
+    }
+
+
+    private void RefreshActionAudit_Click(object sender, RoutedEventArgs e)
+    {
+        AuditRefreshButton.IsEnabled = false;
+        AuditExportButton.IsEnabled = false;
+        _actionAuditRows.Clear();
+        try
+        {
+            var entries = _actionAudit.ReadAll();
+            foreach (var entry in entries) _actionAuditRows.Add(entry);
+            ActionAuditStatus.Text = $"Целостность подтверждена · записей: {entries.Count} · последнее событие: " +
+                (entries.Count == 0 ? "нет" : entries[^1].TimestampUtc.ToLocalTime().ToString("g"));
+            AuditExportButton.IsEnabled = entries.Count > 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                   System.Security.SecurityException)
+        {
+            ActionAuditStatus.Text = $"ОШИБКА ЦЕЛОСТНОСТИ / ЧТЕНИЯ: {ex.Message}";
+            MessageBox.Show(this,
+                "Журнал не прошёл проверку. Его содержимое скрыто, экспорт заблокирован. Не редактируй файл вручную и сохрани копию для расследования.\n\n" + ex.Message,
+                "NEXUS Security — журнал повреждён", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            AuditRefreshButton.IsEnabled = true;
+        }
+    }
+
+    private void ExportActionAudit_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            // Re-read and verify immediately before export; never export unverified cached rows.
+            var entries = _actionAudit.ReadAll();
+            if (entries.Count == 0)
+            {
+                ActionAuditStatus.Text = "Журнал пуст.";
+                AuditExportButton.IsEnabled = false;
+                return;
+            }
+            var dialog = new SaveFileDialog
+            {
+                Title = "Экспорт проверенного журнала действий NEXUS",
+                Filter = "JSON (*.json)|*.json",
+                DefaultExt = ".json",
+                AddExtension = true,
+                FileName = $"NEXUS-Security-actions-{DateTime.Now:yyyyMMdd-HHmmss}.json"
+            };
+            if (dialog.ShowDialog(this) != true) return;
+            var json = System.Text.Json.JsonSerializer.Serialize(entries,
+                new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(dialog.FileName, json, new System.Text.UTF8Encoding(false));
+            ActionAuditStatus.Text = $"Экспортировано проверенных записей: {entries.Count}.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                   System.Security.SecurityException)
+        {
+            ActionAuditStatus.Text = $"Экспорт заблокирован: {ex.Message}";
+            MessageBox.Show(this, ex.Message, "NEXUS Security — ошибка экспорта",
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

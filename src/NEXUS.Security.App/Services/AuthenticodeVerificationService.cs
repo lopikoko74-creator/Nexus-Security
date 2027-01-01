@@ -32,10 +32,10 @@ public sealed class AuthenticodeVerificationService
             Marshal.StructureToPtr(data, dataPtr, false);
             var status = WinVerifyTrust(IntPtr.Zero, ref GenericVerifyV2, dataPtr);
             var trusted = status == 0;
-            var (subject, issuer, thumbprint) = ReadEmbeddedSigner(fullPath);
+            var (subject, issuer, thumbprint, notBefore, notAfter) = ReadEmbeddedSigner(fullPath);
             return new(fullPath, true, trusted, status, $"0x{unchecked((uint)status):X8}",
                 trusted ? "Windows приняла Authenticode-подпись по текущей политике доверия. Это не гарантирует безопасность файла." : DescribeStatus(status),
-                subject, issuer, thumbprint, DateTimeOffset.UtcNow);
+                subject, issuer, thumbprint, DateTimeOffset.UtcNow, notBefore, notAfter);
         }
         finally
         {
@@ -53,14 +53,14 @@ public sealed class AuthenticodeVerificationService
         }
     }
 
-    private static (string? Subject, string? Issuer, string? Thumbprint) ReadEmbeddedSigner(string path)
+    private static (string? Subject, string? Issuer, string? Thumbprint, DateTimeOffset? NotBeforeUtc, DateTimeOffset? NotAfterUtc) ReadEmbeddedSigner(string path)
     {
         try
         {
             using var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
-            return (cert.Subject, cert.Issuer, cert.Thumbprint);
+            return (cert.Subject, cert.Issuer, cert.Thumbprint, new DateTimeOffset(cert.NotBefore.ToUniversalTime()), new DateTimeOffset(cert.NotAfter.ToUniversalTime()));
         }
-        catch (CryptographicException) { return (null, null, null); }
+        catch (CryptographicException) { return (null, null, null, null, null); }
         catch (IOException) { return (null, null, null); }
     }
 

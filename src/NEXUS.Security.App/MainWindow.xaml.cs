@@ -166,6 +166,11 @@ public partial class MainWindow : Window
                 var hasCertificate = !string.IsNullOrWhiteSpace(item.GetType().GetProperty("Thumbprint")?.GetValue(item)?.ToString());
                 return selected == "С сертификатом" ? hasCertificate : !hasCertificate;
             }
+            if (field == "CertificateValidity")
+            {
+                var validity = item.GetType().GetProperty("CertificateValidity")?.GetValue(item)?.ToString() ?? "Нет сертификата";
+                return string.Equals(validity, selected, StringComparison.OrdinalIgnoreCase);
+            }
             if (field == "QuarantineAge" && value is DateTimeOffset quarantinedAt)
             {
                 var age = DateTimeOffset.UtcNow - quarantinedAt;
@@ -352,7 +357,9 @@ public partial class MainWindow : Window
     private void SignatureTrustFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
         ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter), "HasCertificate", SelectedFilter(SignatureCertificateFilter));
     private void SignatureCertificateFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
-        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter), "HasCertificate", SelectedFilter(SignatureCertificateFilter));
+        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter), "CertificateValidity", SelectedFilter(SignatureValidityFilter));
+    private void SignatureValidityFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter), "CertificateValidity", SelectedFilter(SignatureValidityFilter));
 
     private void QuarantineSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
         ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text, "SizeBytes", SelectedFilter(QuarantineSizeFilter), "QuarantineAge", SelectedFilter(QuarantineAgeFilter));
@@ -1283,6 +1290,9 @@ public partial class MainWindow : Window
             $"Издатель: {result.SignerSubject ?? "—"}",
             $"Центр сертификации: {result.SignerIssuer ?? "—"}",
             $"Отпечаток: {result.Thumbprint ?? "—"}",
+            $"Сертификат действует с UTC: {result.CertificateNotBeforeUtc?.ToString("O") ?? "—"}",
+            $"Сертификат действует до UTC: {result.CertificateNotAfterUtc?.ToString("O") ?? "—"}",
+            $"Состояние срока сертификата: {result.CertificateValidity}",
             $"Результат: {result.Summary}",
             $"Проверено UTC: {result.CheckedAtUtc:O}",
             "Примечание: доверенная подпись не гарантирует безопасность; проверка отзыва по сети отключена.");

@@ -576,6 +576,7 @@
                         <Button Content="Очистить поиск" Tag="SignatureSearchBox" Click="ClearGridSearch_Click" Margin="8,0,0,0" Padding="12,6" Background="#263647" Foreground="#EAF0F6" BorderThickness="0"/>
 <ComboBox x:Name="SignatureTrustFilter" SelectedIndex="0" Width="170" MinHeight="34" Margin="8,0,0,0" Padding="6,3" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" SelectionChanged="SignatureTrustFilter_SelectionChanged"><ComboBoxItem Content="Все результаты"/><ComboBoxItem Content="Доверенные Windows"/><ComboBoxItem Content="Не подтверждены Windows"/></ComboBox>
                         <ComboBox x:Name="SignatureCertificateFilter" SelectedIndex="0" Width="155" MinHeight="34" Margin="8,0,0,0" Padding="6,3" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" SelectionChanged="SignatureCertificateFilter_SelectionChanged"><ComboBoxItem Content="Любой сертификат"/><ComboBoxItem Content="С сертификатом"/><ComboBoxItem Content="Без сертификата"/></ComboBox>
+                        <ComboBox x:Name="SignatureValidityFilter" SelectedIndex="0" Width="160" MinHeight="34" Margin="8,0,0,0" Padding="6,3" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" SelectionChanged="SignatureValidityFilter_SelectionChanged"><ComboBoxItem Content="Любой срок"/><ComboBoxItem Content="Действителен"/><ComboBoxItem Content="Истёк"/><ComboBoxItem Content="Ещё не действует"/><ComboBoxItem Content="Нет сертификата"/></ComboBox>
                         <Button Content="Экспорт CSV" Click="SignatureGrid_ExportCsv_Click" Margin="8,0,0,0" Padding="12,6" Background="#263647" Foreground="#EAF0F6" BorderThickness="0"/><Button Content="Экспорт JSON" Click="SignatureGrid_Export_Click" Margin="8,0,0,0" Padding="12,6" Background="#203B3A" Foreground="#B8F4DD" BorderThickness="0"/>
                     </StackPanel>
                     <DataGrid x:Name="SignatureGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
@@ -585,6 +586,8 @@
                             <DataGridTextColumn Header="Код" Binding="{Binding StatusCode}" Width="130"/>
                             <DataGridTextColumn Header="Издатель" Binding="{Binding SignerSubject}" Width="2*"/>
                             <DataGridTextColumn Header="Отпечаток" Binding="{Binding Thumbprint}" Width="1.5*"/>
+                            <DataGridTextColumn Header="Срок сертификата" Binding="{Binding CertificateValidity}" Width="145"/>
+                            <DataGridTextColumn Header="Действует до UTC" Binding="{Binding CertificateNotAfterUtc, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Width="155"/>
                             <DataGridTextColumn Header="Результат" Binding="{Binding Summary}" Width="3*"/>
                         </DataGrid.Columns>
                     </DataGrid>

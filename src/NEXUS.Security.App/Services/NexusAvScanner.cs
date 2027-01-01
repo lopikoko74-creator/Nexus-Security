@@ -28,7 +28,7 @@ public sealed class NexusAvScanner
         {
             var info = new FileInfo(path);
             if (!info.Exists || info.Length > 5 * 1024 * 1024) return;
-            var db = JsonSerializer.Deserialize<SignatureDatabase>(File.ReadAllText(path));
+            var db = JsonSerializer.Deserialize<SignatureDatabase>(File.ReadAllText(path), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             if (db?.SchemaVersion != 1 || db.Sha256 is null || db.Sha256.Count > 100_000) return;
             foreach (var item in db.Sha256)
             {

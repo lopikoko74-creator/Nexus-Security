@@ -25,6 +25,8 @@ public partial class MainWindow : Window
     private readonly AuthenticodeVerificationService _authenticode = new();
     private readonly ProcessBehaviorAnalyzer _behaviorAnalyzer = new();
     private readonly PeInspectionService _peInspector = new();
+    private readonly WindowsDefenderService _defender = new();
+    private CancellationTokenSource? _defenderScanCancellation;
     private readonly ObservableCollection<PeInspectionResult> _peRows = new();
     private readonly ObservableCollection<ProcessBehaviorFinding> _behaviorRows = new();
     private readonly ObservableCollection<ProcessSample> _rows = new();
@@ -59,6 +61,7 @@ public partial class MainWindow : Window
         RefreshQuarantine();
         BehaviorGrid.ItemsSource = _behaviorRows;
         PeGrid.ItemsSource = _peRows;
+        DefenderStatus.Text = "Нажми «Обновить статус», чтобы получить сведения от Windows Defender.";
         ScanPathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
         RealtimePathBox.Text = Directory.Exists(downloads) ? downloads : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -419,6 +422,91 @@ public partial class MainWindow : Window
         }
     }
 
+
+    private async void RefreshDefenderStatus_Click(object sender, RoutedEventArgs e)
+    {
+        DefenderRefreshButton.IsEnabled = false;
+        DefenderStatus.Text = "Запрашивается состояние Microsoft Defender…";
+        try
+        {
+            var status = await _defender.GetStatusAsync();
+            DefenderStatus.Text = status.Message;
+            DefenderDetails.Text =
+                $"Антивирус активен: {(status.IsAntivirusEnabled ? "да" : "нет/не подтверждено")} · " +
+                $"Защита в реальном времени: {(status.IsRealTimeProtectionEnabled ? "включена" : "выключена/не подтверждена")} · " +
+                $"Сигнатуры: {status.SignaturesUpdatedUtc?.ToLocalTime().ToString("g") ?? "нет данных"} · " +
+                $"Быстрая проверка: {FormatScanAge(status.QuickScanAgeDays)} · Полная проверка: {FormatScanAge(status.FullScanAgeDays)}";
+            DefenderQuickScanButton.IsEnabled = status.IsAvailable && status.IsAntivirusEnabled;
+            DefenderFullScanButton.IsEnabled = status.IsAvailable && status.IsAntivirusEnabled;
+        }
+        catch (OperationCanceledException)
+        {
+            DefenderStatus.Text = "Получение статуса отменено.";
+        }
+        finally { DefenderRefreshButton.IsEnabled = true; }
+    }
+
+    private async void DefenderQuickScan_Click(object sender, RoutedEventArgs e) =>
+        await RunDefenderScanAsync(DefenderScanType.Quick);
+
+    private async void DefenderFullScan_Click(object sender, RoutedEventArgs e) =>
+        await RunDefenderScanAsync(DefenderScanType.Full);
+
+    private async Task RunDefenderScanAsync(DefenderScanType scanType)
+    {
+        if (_defenderScanCancellation is not null) return;
+        var scanName = scanType == DefenderScanType.Quick ? "быструю" : "полную";
+        var detail = scanType == DefenderScanType.Quick
+            ? "Быстрая проверка анализирует типичные области угроз."
+            : "Полная проверка может занять много времени и заметно нагрузить диск и процессор.";
+        if (MessageBox.Show(this,
+                $"Запустить {scanName} проверку Microsoft Defender?{Environment.NewLine}{detail}{Environment.NewLine}{Environment.NewLine}" +
+                "Проверка выполняется штатным средством Windows. Реакция на обнаружения определяется настройками Defender.",
+                "Подтверждение проверки", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+
+        _defenderScanCancellation = new CancellationTokenSource();
+        DefenderQuickScanButton.IsEnabled = false;
+        DefenderFullScanButton.IsEnabled = false;
+        DefenderCancelScanButton.IsEnabled = true;
+        DefenderScanStatus.Text = $"Выполняется {scanName} проверка Microsoft Defender…";
+        try
+        {
+            var result = await _defender.RunScanAsync(scanType, _defenderScanCancellation.Token);
+            DefenderScanStatus.Text = result.Summary +
+                (result.ExitCode is null ? string.Empty : $" Код завершения: {result.ExitCode}.");
+            DefenderScanOutput.Text = result.Output;
+        }
+        catch (OperationCanceledException)
+        {
+            DefenderScanStatus.Text = "Запрос проверки отменён.";
+        }
+        finally
+        {
+            _defenderScanCancellation.Dispose();
+            _defenderScanCancellation = null;
+            DefenderCancelScanButton.IsEnabled = false;
+            await RefreshDefenderAfterScanAsync();
+        }
+    }
+
+    private void CancelDefenderScan_Click(object sender, RoutedEventArgs e)
+    {
+        _defenderScanCancellation?.Cancel();
+        DefenderScanStatus.Text = "Отправлена команда остановки проверки…";
+    }
+
+    private async Task RefreshDefenderAfterScanAsync()
+    {
+        var status = await _defender.GetStatusAsync();
+        DefenderStatus.Text = status.Message;
+        DefenderQuickScanButton.IsEnabled = status.IsAvailable && status.IsAntivirusEnabled;
+        DefenderFullScanButton.IsEnabled = status.IsAvailable && status.IsAntivirusEnabled;
+    }
+
+    private static string FormatScanAge(int? days) =>
+        days is null || days < 0 || days > 36500 ? "нет данных" : $"{days} дн.";
+
     private void QuarantineSelected_Click(object sender, RoutedEventArgs e)
     {
         if (FindingsGrid.SelectedItem is not SecurityFinding finding)
@@ -595,6 +683,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _monitorCancellation?.Cancel();
+        _defenderScanCancellation?.Cancel();
         base.OnClosed(e);
     }
 }

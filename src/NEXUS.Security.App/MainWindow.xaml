@@ -130,6 +130,25 @@
                     </DataGrid>
                 </DockPanel>
             </TabItem>
+
+            <TabItem Header="Microsoft Defender">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="16">
+                        <TextBlock Text="Интеграция со встроенной защитой Windows" FontSize="19" FontWeight="SemiBold"/>
+                        <TextBlock Text="NEXUS только читает статус и запускает штатную проверку Microsoft Defender. Он не отключает защиту, не меняет исключения и не подменяет активный сторонний антивирус. Обнаружения и автоматическое устранение обрабатывает сам Defender." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,6,0,14"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="DefenderRefreshButton" Content="Обновить статус" Click="RefreshDefenderStatus_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,9" BorderThickness="0"/>
+                            <Button x:Name="DefenderQuickScanButton" Content="Быстрая проверка" Click="DefenderQuickScan_Click" IsEnabled="False" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,9" Margin="8,0,0,0" BorderThickness="0"/>
+                            <Button x:Name="DefenderFullScanButton" Content="Полная проверка" Click="DefenderFullScan_Click" IsEnabled="False" Background="#D58A45" Foreground="#1A120A" Padding="14,9" Margin="8,0,0,0" BorderThickness="0"/>
+                            <Button x:Name="DefenderCancelScanButton" Content="Остановить" Click="CancelDefenderScan_Click" IsEnabled="False" Background="#7C3942" Foreground="White" Padding="14,9" Margin="8,0,0,0" BorderThickness="0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="DefenderStatus" Text="Статус ещё не запрошен." Foreground="#EAF0F6" TextWrapping="Wrap" Margin="0,14,0,5" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="DefenderDetails" Text="" Foreground="#9AA8B8" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <TextBlock x:Name="DefenderScanStatus" Text="Проверка не запускалась." Foreground="#46D6A0" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <TextBox x:Name="DefenderScanOutput" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MinHeight="220" Background="#101923" Foreground="#B8C6D5" BorderBrush="#344253" Padding="10"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
             <TabItem Header="NEXUS AV">
                 <DockPanel Margin="12">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">

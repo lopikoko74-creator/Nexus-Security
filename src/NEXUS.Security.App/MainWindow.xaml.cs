@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows.Data;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -57,10 +59,15 @@ public partial class MainWindow : Window
     private DateTimeOffset? _monitorFinishedAt;
     private CancellationTokenSource? _monitorCancellation;
     private CancellationTokenSource? _scanCancellation;\n    private readonly ObservableCollection<ApplicationErrorRecord> _applicationErrorRows = new();
+    private System.ComponentModel.ICollectionView? _applicationErrorView;
+    private string _applicationErrorSearch = string.Empty;
+    private string _applicationErrorSeverity = "Все уровни";
 
     public MainWindow()
     {
-        InitializeComponent();\n        ApplicationErrorsGrid.ItemsSource = _applicationErrorRows;\n        ApplicationErrorLogPath.Text = $"Журнал: {App.ErrorAnalyzer.LogPath}";\n        App.ErrorAnalyzer.ErrorRecorded += OnApplicationErrorRecorded;\n        RefreshApplicationErrors();
+        InitializeComponent();\n        _applicationErrorView = System.Windows.Data.CollectionViewSource.GetDefaultView(_applicationErrorRows);
+        _applicationErrorView.Filter = MatchesApplicationErrorFilter;
+        ApplicationErrorsGrid.ItemsSource = _applicationErrorView;\n        ApplicationErrorLogPath.Text = $"Журнал: {App.ErrorAnalyzer.LogPath}";\n        App.ErrorAnalyzer.ErrorRecorded += OnApplicationErrorRecorded;\n        RefreshApplicationErrors();
         _realTimeProtection = new RealTimeProtectionService(_scanner);
         _realTimeProtection.FindingDetected += OnRealtimeFindingDetected;
         _realTimeProtection.StatusChanged += OnRealtimeStatusChanged;
@@ -1131,8 +1138,12 @@ public partial class MainWindow : Window
         _applicationErrorRows.Insert(0, record);
         while (_applicationErrorRows.Count > 250) _applicationErrorRows.RemoveAt(_applicationErrorRows.Count - 1);
         ApplicationErrorStatus.Text = $"Обнаружена ошибка: {record.Category}. {record.Message}";
-        ApplicationErrorsGrid.SelectedItem = record;
-        ApplicationErrorsGrid.ScrollIntoView(record);
+        ApplyApplicationErrorFilter();
+        if (_applicationErrorView?.Contains(record) == true)
+        {
+            ApplicationErrorsGrid.SelectedItem = record;
+            ApplicationErrorsGrid.ScrollIntoView(record);
+        }
     }
 
     private void RefreshApplicationErrors_Click(object sender, RoutedEventArgs e) => RefreshApplicationErrors();
@@ -1141,9 +1152,58 @@ public partial class MainWindow : Window
     {
         _applicationErrorRows.Clear();
         foreach (var record in App.ErrorAnalyzer.ReadRecent()) _applicationErrorRows.Add(record);
+        ApplyApplicationErrorFilter();
         ApplicationErrorStatus.Text = _applicationErrorRows.Count == 0
             ? "Ошибок приложения не зарегистрировано."
-            : $"Записей диагностики: {_applicationErrorRows.Count}. Последняя ошибка показана первой.";
+            : $"Загружено записей: {_applicationErrorRows.Count}. Последняя ошибка находится сверху.";
+    }
+
+    private bool MatchesApplicationErrorFilter(object item)
+    {
+        if (item is not ApplicationErrorRecord record) return false;
+        if (_applicationErrorSeverity == "Критические" && record.Severity != "Критическая") return false;
+        if (_applicationErrorSeverity == "Ошибки" && record.Severity == "Критическая") return false;
+        if (string.IsNullOrWhiteSpace(_applicationErrorSearch)) return true;
+        var query = _applicationErrorSearch;
+        return record.Stage.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || record.Severity.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || record.Category.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || record.ExceptionType.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || record.Message.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || record.Source.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || (record.FilePath?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false);
+    }
+
+    private void ApplyApplicationErrorFilter()
+    {
+        _applicationErrorView?.Refresh();
+        var visible = _applicationErrorView?.Cast<object>().Count() ?? 0;
+        ApplicationErrorTotalValue.Text = _applicationErrorRows.Count.ToString("N0");
+        ApplicationErrorCriticalValue.Text = _applicationErrorRows.Count(x => x.Severity == "Критическая").ToString("N0");
+        ApplicationErrorVisibleValue.Text = visible.ToString("N0");
+    }
+
+    private void ApplicationErrorSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        _applicationErrorSearch = ApplicationErrorSearchBox.Text.Trim();
+        ApplyApplicationErrorFilter();
+    }
+
+    private void ApplicationErrorSeverity_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (ApplicationErrorSeverityFilter.SelectedItem is System.Windows.Controls.ComboBoxItem item &&
+            item.Content is string value)
+            _applicationErrorSeverity = value;
+        ApplyApplicationErrorFilter();
+    }
+
+    private void ResetApplicationErrorFilters_Click(object sender, RoutedEventArgs e)
+    {
+        ApplicationErrorSearchBox.Clear();
+        ApplicationErrorSeverityFilter.SelectedIndex = 0;
+        _applicationErrorSearch = string.Empty;
+        _applicationErrorSeverity = "Все уровни";
+        ApplyApplicationErrorFilter();
     }
 
     private void ApplicationErrorsGrid_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)

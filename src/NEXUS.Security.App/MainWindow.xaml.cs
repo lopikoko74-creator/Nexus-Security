@@ -29,6 +29,10 @@ public partial class MainWindow : Window
     private readonly WindowsPersistenceInventoryService _persistenceInventory = new();
     private readonly WindowsEventLogAuditService _eventLogAudit = new();
     private readonly PersistenceRiskAnalyzer _persistenceRiskAnalyzer = new();
+    private readonly WindowsSecurityAuditReportService _auditReport = new();
+    private WindowsDefenderStatus? _lastDefenderStatus;
+    private WindowsPersistenceSnapshot? _lastPersistenceSnapshot;
+    private WindowsEventAuditSnapshot? _lastEventSnapshot;
     private readonly ObservableCollection<PersistenceFinding> _persistenceFindingRows = new();
     private readonly ObservableCollection<WindowsEventEntry> _eventRows = new();
     private readonly ObservableCollection<ScheduledTaskEntry> _taskRows = new();
@@ -439,6 +443,39 @@ public partial class MainWindow : Window
 
 
 
+
+    private void ExportWindowsAuditReport_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastDefenderStatus is null && _lastPersistenceSnapshot is null && _lastEventSnapshot is null)
+        {
+            MessageBox.Show(this, "Сначала собери хотя бы один набор данных: статус Defender, системную инвентаризацию или журналы Windows.",
+                "NEXUS Security", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "Сохранить локальный отчёт NEXUS Security",
+            Filter = "JSON отчёт (*.json)|*.json",
+            FileName = $"NEXUS-Security-Audit-{DateTime.Now:yyyyMMdd-HHmmss}.json",
+            AddExtension = true,
+            DefaultExt = ".json",
+            OverwritePrompt = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            var path = _auditReport.Save(dialog.FileName, _lastDefenderStatus, _lastPersistenceSnapshot,
+                _lastEventSnapshot, _persistenceFindingRows.ToArray());
+            WindowsEventsStatus.Text = $"Отчёт сохранён: {path}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                   System.Security.SecurityException or InvalidDataException)
+        {
+            WindowsEventsStatus.Text = $"Не удалось сохранить отчёт: {ex.Message}";
+        }
+    }
+
     private void AnalyzePersistence_Click(object sender, RoutedEventArgs e)
     {
         _persistenceFindingRows.Clear();
@@ -457,6 +494,7 @@ public partial class MainWindow : Window
         try
         {
             var snapshot = await _eventLogAudit.CaptureAsync();
+            _lastEventSnapshot = snapshot;
             foreach (var item in snapshot.Events) _eventRows.Add(item);
             WindowsEventsStatus.Text = $"Событий: {_eventRows.Count} · Период: {snapshot.LookbackDays} дней · Снимок: {snapshot.CapturedAtUtc.ToLocalTime():g}";
             WindowsEventsWarnings.Text = snapshot.Warnings.Count == 0
@@ -482,6 +520,7 @@ public partial class MainWindow : Window
         try
         {
             var snapshot = await _persistenceInventory.CaptureAsync();
+            _lastPersistenceSnapshot = snapshot;
             foreach (var item in snapshot.Tasks) _taskRows.Add(item);
             foreach (var item in snapshot.Services) _serviceRows.Add(item);
             foreach (var item in snapshot.Drivers) _driverRows.Add(item);
@@ -578,6 +617,7 @@ public partial class MainWindow : Window
     private async Task RefreshDefenderAfterScanAsync()
     {
         var status = await _defender.GetStatusAsync();
+        _lastDefenderStatus = status;
         DefenderStatus.Text = status.Message;
         DefenderQuickScanButton.IsEnabled = status.IsAvailable && status.IsAntivirusEnabled;
         DefenderFullScanButton.IsEnabled = status.IsAvailable && status.IsAntivirusEnabled;

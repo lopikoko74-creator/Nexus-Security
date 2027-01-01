@@ -32,6 +32,31 @@ public sealed class PersistenceRiskAnalyzerTests
     }
 
     [Fact]
+    public void FlagsEncodedCommandAndUserWritableStartupEntries()
+    {
+        var analyzer = new PersistenceRiskAnalyzer();
+        var findings = analyzer.AnalyzeStartup(
+        [
+            new StartupEntry("Updater", @"powershell.exe -EncodedCommand SQBFAFgA", "HKCU Run", false),
+            new StartupEntry("Helper", @"C:\Users\Public\helper.exe", "Startup folder", false)
+        ]);
+        Assert.Equal(2, findings.Count);
+        Assert.Contains(findings, x => x.Risk == "Высокий приоритет проверки");
+        Assert.Contains(findings, x => x.Evidence.Contains("пользовательском", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void FlagsDualUseToolInStartupButKeepsItAsReviewOnly()
+    {
+        var analyzer = new PersistenceRiskAnalyzer();
+        var findings = analyzer.AnalyzeStartup(
+            [new StartupEntry("Script", @"wscript.exe C:\ProgramData\vendor\start.js", "HKLM Run", true)]);
+        var finding = Assert.Single(findings);
+        Assert.Equal("Требует проверки", finding.Risk);
+        Assert.Contains("dual-use", finding.Evidence);
+    }
+
+    [Fact]
     public void DoesNotFlagOrdinarySystemPaths()
     {
         var analyzer = new PersistenceRiskAnalyzer();

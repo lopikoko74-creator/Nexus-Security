@@ -486,9 +486,15 @@ public partial class MainWindow : Window
         }
         foreach (var finding in _persistenceRiskAnalyzer.Analyze(_taskRows, _serviceRows, _driverRows))
             _persistenceFindingRows.Add(finding);
+
+        _startupRows.Clear();
+        foreach (var entry in _startup.GetEntries()) _startupRows.Add(entry);
+        foreach (var finding in _persistenceRiskAnalyzer.AnalyzeStartup(_startupRows))
+            _persistenceFindingRows.Add(finding);
+
         PersistenceRiskStatus.Text = _persistenceFindingRows.Count == 0
-            ? "Подозрительных признаков по текущим правилам не найдено. Это не доказывает безопасность."
-            : $"Требуют ручной проверки: {_persistenceFindingRows.Count}. Это эвристические признаки, не вердикт о заражении.";
+            ? $"Проверено точек закрепления и автозагрузки: {_taskRows.Count + _serviceRows.Count + _driverRows.Count + _startupRows.Count}. Признаков по текущим правилам не найдено; это не доказывает безопасность."
+            : $"Требуют ручной проверки: {_persistenceFindingRows.Count} (включая автозагрузку). Это эвристические признаки, не вердикт о заражении.";
     }
 
     private async void RefreshWindowsEvents_Click(object sender, RoutedEventArgs e)

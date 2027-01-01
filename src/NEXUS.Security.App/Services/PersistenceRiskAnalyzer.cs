@@ -75,6 +75,28 @@ public sealed class PersistenceRiskAnalyzer
             .ToArray();
     }
 
+    /// <summary>Analyzes Run-key and Startup-folder entries. Findings are review leads only.</summary>
+    public IReadOnlyList<PersistenceFinding> AnalyzeStartup(IEnumerable<StartupEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        var findings = new List<PersistenceFinding>();
+        foreach (var entry in entries)
+        {
+            var command = entry.Command ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(command)) continue;
+            AddUserWritableFinding(findings, "Автозагрузка", entry.Name, command);
+            if (ContainsEncodedPowerShell(command))
+                findings.Add(new("Автозагрузка", entry.Name, "Высокий приоритет проверки",
+                    "Команда автозагрузки содержит PowerShell EncodedCommand. Это скрывает аргументы, но не доказывает вредоносность.", command));
+            foreach (var tool in DualUseTools)
+                if (command.Contains(tool, StringComparison.OrdinalIgnoreCase))
+                    findings.Add(new("Автозагрузка", entry.Name, "Требует проверки",
+                        $"Используется системный dual-use инструмент {tool}; он бывает легитимным и вредоносным.", command));
+        }
+        return findings.OrderByDescending(x => x.Risk == "Высокий приоритет проверки")
+            .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+    }
+
     private static void AddUserWritableFinding(
         ICollection<PersistenceFinding> findings, string source, string name, string command)
     {

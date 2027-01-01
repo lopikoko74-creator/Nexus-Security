@@ -32,7 +32,30 @@ else {
 }
 if (-not $compiler) { throw "Inno Setup 6 is required. Install it, then rerun this script." }
 
-# Remove stale output before publishing so old binaries cannot enter a new installer.
+# Refuse to traverse or delete through a reparse point in any existing output-path component.
+function Assert-NoReparsePath([string]$Path, [string]$Boundary) {
+    $current = [IO.Path]::GetFullPath($Path)
+    $rootBoundary = [IO.Path]::GetFullPath($Boundary).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+    while ($current -and ($current -eq $Boundary -or $current.StartsWith($rootBoundary, [StringComparison]::OrdinalIgnoreCase))) {
+        if (Test-Path -LiteralPath $current) {
+            $item = Get-Item -LiteralPath $current -Force
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw "Refusing to use output path containing a reparse point: $current"
+            }
+        }
+        if ($current -eq $Boundary) { break }
+        $parent = Split-Path -Parent $current
+        if ([string]::IsNullOrWhiteSpace($parent) -or $parent -eq $current) { break }
+        $current = $parent
+    }
+}
+
+$artifactsRoot = Join-Path $root "artifacts"
+foreach ($directory in @($artifactsRoot, $publish, $installerDir)) {
+    Assert-NoReparsePath -Path $directory -Boundary $root
+}
+
+# Remove stale output only after checking every existing path component.
 foreach ($directory in @($publish, $installerDir)) {
     if (Test-Path -LiteralPath $directory) { Remove-Item -LiteralPath $directory -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $directory | Out-Null

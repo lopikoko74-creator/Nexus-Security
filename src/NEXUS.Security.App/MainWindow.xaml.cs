@@ -19,6 +19,8 @@ public partial class MainWindow : Window
     private readonly CleanupService _cleanup = new();
     private readonly NexusAvScanner _scanner = new();
     private readonly ProcessBehaviorAnalyzer _behaviorAnalyzer = new();
+    private readonly PeInspectionService _peInspector = new();
+    private readonly ObservableCollection<PeInspectionResult> _peRows = new();
     private readonly ObservableCollection<ProcessBehaviorFinding> _behaviorRows = new();
     private readonly ObservableCollection<ProcessSample> _rows = new();
     private readonly ObservableCollection<InstalledApplication> _appRows = new();
@@ -42,6 +44,7 @@ public partial class MainWindow : Window
         FilesGrid.ItemsSource = _fileRows;
         FindingsGrid.ItemsSource = _findingRows;
         BehaviorGrid.ItemsSource = _behaviorRows;
+        PeGrid.ItemsSource = _peRows;
         ScanPathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         FilePathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         RefreshOverview();
@@ -327,6 +330,44 @@ public partial class MainWindow : Window
         {
             FileAnalysisStatus.Text = $"Ошибка анализа: {ex.Message}";
         }
+    }
+
+
+    private async void InspectPeFiles_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Выбрать EXE, DLL или SYS для анализа PE",
+            Filter = "Исполняемые файлы (*.exe;*.dll;*.sys)|*.exe;*.dll;*.sys|Все файлы (*.*)|*.*",
+            Multiselect = true,
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        PeStatus.Text = $"Анализ файлов: 0 / {dialog.FileNames.Length}";
+        _peRows.Clear();
+        var paths = dialog.FileNames;
+        for (var index = 0; index < paths.Length; index++)
+        {
+            try
+            {
+                var result = await Task.Run(() => _peInspector.Inspect(paths[index]));
+                _peRows.Add(result);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+                                       InvalidDataException or ArgumentException or
+                                       System.Security.SecurityException)
+            {
+                _peRows.Add(new PeInspectionResult(
+                    Path.GetFileName(paths[index]), paths[index], 0, "—", "—", null, 0,
+                    false, false, "Не удалось проверить", "—", ex.Message));
+            }
+            PeStatus.Text = $"Анализ файлов: {index + 1} / {paths.Length}";
+        }
+
+        var signedTable = _peRows.Count(x => x.HasAuthenticodeCertificateTable);
+        PeStatus.Text = $"Обработано: {_peRows.Count}; таблица сертификатов присутствует: {signedTable}. " +
+            "Действительность и доверие подписи этим модулем не проверяются.";
     }
 
     protected override void OnClosed(EventArgs e)

@@ -25,11 +25,13 @@ public sealed class QuarantineService
 
     public IReadOnlyList<QuarantineEntry> GetEntries()
     {
+        EnsureVaultSafe();
         var entries = new List<QuarantineEntry>();
         foreach (var manifest in Directory.EnumerateFiles(_root, "*.json", SearchOption.TopDirectoryOnly))
         {
             try
             {
+                RejectReparsePoint(manifest);
                 var entry = JsonSerializer.Deserialize<QuarantineEntry>(File.ReadAllText(manifest));
                 if (entry is not null && IsSafeId(entry.Id) &&
                     string.Equals(Path.GetFileName(manifest), entry.Id.ToString("N") + ".json", StringComparison.OrdinalIgnoreCase) &&
@@ -38,16 +40,19 @@ public sealed class QuarantineService
                     !string.IsNullOrWhiteSpace(entry.OriginalPath) &&
                     entry.SizeBytes >= 0 && entry.SizeBytes <= MaxQuarantineFileBytes &&
                     File.Exists(GetPayloadPath(entry.Id)) &&
+                    IsRegularFile(GetPayloadPath(entry.Id)) &&
                     new FileInfo(GetPayloadPath(entry.Id)).Length == entry.SizeBytes)
                     entries.Add(entry);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or
+                                       System.Security.SecurityException or NotSupportedException) { }
         }
         return entries.OrderByDescending(x => x.QuarantinedAtUtc).ToArray();
     }
 
     public QuarantineEntry Quarantine(string sourcePath)
     {
+        EnsureVaultSafe();
         ArgumentException.ThrowIfNullOrWhiteSpace(sourcePath);
         var source = Path.GetFullPath(sourcePath);
         if (!File.Exists(source)) throw new FileNotFoundException("Исходный файл не найден.", source);
@@ -114,6 +119,7 @@ public sealed class QuarantineService
 
     public string Restore(Guid id, string? destinationPath = null)
     {
+        EnsureVaultSafe();
         EnsureValidId(id);
         var entry = ReadEntry(id);
         var payload = GetPayloadPath(id);
@@ -148,6 +154,7 @@ public sealed class QuarantineService
 
     public void DeletePermanently(Guid id)
     {
+        EnsureVaultSafe();
         EnsureValidId(id);
         _ = ReadEntry(id);
         File.Delete(GetPayloadPath(id));
@@ -156,8 +163,10 @@ public sealed class QuarantineService
 
     private QuarantineEntry ReadEntry(Guid id)
     {
+        EnsureVaultSafe();
         var path = GetManifestPath(id);
         if (!File.Exists(path)) throw new FileNotFoundException("Запись карантина не найдена.", path);
+        RejectReparsePoint(path);
         var entry = JsonSerializer.Deserialize<QuarantineEntry>(File.ReadAllText(path))
             ?? throw new InvalidDataException("Повреждён манифест карантина.");
         if (entry.Id != id || !IsValidHash(entry.Sha256) ||
@@ -168,13 +177,18 @@ public sealed class QuarantineService
             throw new InvalidDataException("Манифест карантина не прошёл проверку.");
 
         var payload = GetPayloadPath(id);
-        if (File.Exists(payload) && new FileInfo(payload).Length != entry.SizeBytes)
-            throw new InvalidDataException("Размер объекта карантина не совпадает с манифестом.");
+        if (File.Exists(payload))
+        {
+            RejectReparsePoint(payload);
+            if (new FileInfo(payload).Length != entry.SizeBytes)
+                throw new InvalidDataException("Размер объекта карантина не совпадает с манифестом.");
+        }
         return entry;
     }
 
     private void WriteManifestAtomically(QuarantineEntry entry, string path)
     {
+        EnsureVaultSafe();
         var temp = Path.Combine(_root, entry.Id.ToString("N") + ".json.tmp");
         try
         {
@@ -182,6 +196,15 @@ public sealed class QuarantineService
             File.Move(temp, path);
         }
         finally { TryDelete(temp); }
+    }
+
+    private void EnsureVaultSafe() => RejectReparsePoint(_root);
+
+    private static bool IsRegularFile(string path)
+    {
+        try { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        { return false; }
     }
 
     private string GetPayloadPath(Guid id) => Path.Combine(_root, id.ToString("N") + ".bin");

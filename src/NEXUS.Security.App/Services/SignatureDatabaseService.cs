@@ -36,6 +36,7 @@ public sealed class SignatureDatabaseService
             return new(false, 0, "Локальная база не установлена.", null);
         try
         {
+            EnsureStorageDirectory();
             var database = ReadAndValidate(DatabasePath);
             return new(true, database.Sha256.Count,
                 $"База корректна. Сигнатур: {database.Sha256.Count}.", database.UpdatedUtc);
@@ -96,11 +97,11 @@ public sealed class SignatureDatabaseService
             ?? throw new InvalidDataException("Подписанная база пуста.");
         if (payloadDoc.DatabaseVersion <= 0)
             throw new InvalidDataException("Подписанная база должна содержать положительную databaseVersion.");
+        EnsureStorageDirectory();
         var installedVersion = File.Exists(DatabasePath) ? ReadAndValidate(DatabasePath).DatabaseVersion : 0;
         if (payloadDoc.DatabaseVersion <= installedVersion)
             throw new InvalidDataException($"Отклонено обновление версии {payloadDoc.DatabaseVersion}: установленная версия {installedVersion} или новее.");
 
-        EnsureStorageDirectory();
         var temp = Path.Combine(_directory, $".signed-{Guid.NewGuid():N}.tmp");
         try
         {
@@ -127,13 +128,13 @@ public sealed class SignatureDatabaseService
         if (!File.Exists(source)) throw new FileNotFoundException("Файл базы сигнатур не найден.", source);
         if ((File.GetAttributes(source) & FileAttributes.ReparsePoint) != 0)
             throw new IOException("Файл базы сигнатур не должен быть reparse point.");
+        EnsureStorageDirectory();
         var manualDocument = ReadAndValidate(source);
         if (File.Exists(DatabasePath) && ReadAndValidate(DatabasePath).DatabaseVersion > 0)
             throw new InvalidDataException("Неподписанный ручной импорт не может заменить установленную подписанную базу.");
         if (manualDocument.DatabaseVersion != 0)
             throw new InvalidDataException("Ручной импорт не может назначать версию доверенного подписанного обновления.");
 
-        EnsureStorageDirectory();
         var temp = Path.Combine(_directory, $".signatures-{Guid.NewGuid():N}.tmp");
         try
         {
@@ -161,13 +162,13 @@ public sealed class SignatureDatabaseService
 
     public SignatureDatabaseStatus RestoreBackup()
     {
+        EnsureStorageDirectory();
         if (!File.Exists(BackupPath))
             throw new FileNotFoundException("Резервная копия базы не найдена.", BackupPath);
         var backup = ReadAndValidate(BackupPath);
         var currentVersion = File.Exists(DatabasePath) ? ReadAndValidate(DatabasePath).DatabaseVersion : 0;
         if (currentVersion > 0)
             throw new InvalidDataException("Восстановление неподписанного backup заблокировано после установки подписанной базы. Требуется новый подписанный пакет.");
-        EnsureStorageDirectory();
         var temp = Path.Combine(_directory, $".restore-{Guid.NewGuid():N}.tmp");
         try
         {
@@ -192,6 +193,7 @@ public sealed class SignatureDatabaseService
 
     public IReadOnlyDictionary<string, string> LoadSignatures(string? fallbackPath = null)
     {
+        if (Directory.Exists(_directory)) EnsureStorageDirectory();
         if (File.Exists(DatabasePath))
             return new Dictionary<string, string>(ReadAndValidate(DatabasePath).Sha256, StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrWhiteSpace(fallbackPath) && File.Exists(fallbackPath))

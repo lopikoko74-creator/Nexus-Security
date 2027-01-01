@@ -132,8 +132,8 @@ public sealed class RealTimeProtectionService : IDisposable
             _watcher.EnableRaisingEvents = false;
             _watcher.Dispose();
             _watcher = null;
-            _queue?.Writer.TryComplete();
             _cancellation?.Cancel();
+            _queue?.Writer.TryComplete();
             worker = _worker;
             reconciliationWorker = _reconciliationWorker;
         }
@@ -276,6 +276,11 @@ public sealed class RealTimeProtectionService : IDisposable
                         // Backpressure keeps reconciliation from silently dropping paths when the queue is busy.
                         await writer.WriteAsync(full, token).ConfigureAwait(false);
                         Interlocked.Increment(ref _reconciledFiles);
+                    }
+                    catch (ChannelClosedException) when (token.IsCancellationRequested)
+                    {
+                        _queued.TryRemove(full, out _);
+                        throw new OperationCanceledException(token);
                     }
                     catch
                     {

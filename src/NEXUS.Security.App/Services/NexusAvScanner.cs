@@ -15,8 +15,7 @@ public sealed class NexusAvScanner
         var path = Path.Combine(AppContext.BaseDirectory, "ThreatDatabase", "signatures.json");
         try
         {
-            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-            var db = JsonSerializer.Deserialize<SignatureDatabase>(File.ReadAllText(path), options);
+            var db = JsonSerializer.Deserialize<SignatureDatabase>(File.ReadAllText(path));
             if (db?.SchemaVersion != 1 || db.Sha256 is null) return;
             foreach (var item in db.Sha256)
             {

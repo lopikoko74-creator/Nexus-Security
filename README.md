@@ -40,6 +40,6 @@ Open src/NEXUS.Security.sln on Windows or use the GitHub Actions workflow after 
 
 ## Status
 
-See docs/PROJECT_STATUS.md, docs/ARCHITECTURE_DECISIONS.md, docs/ROADMAP.md, docs/SPECIFICATION.md and SECURITY.md.
+See docs/PROJECT_STATUS.md, docs/ARCHITECTURE_DECISIONS.md, docs/ROADMAP.md, docs/SPECIFICATION.md, docs/RELEASE_COMPLIANCE_CHECKLIST.md and SECURITY.md.
 
 NEXUS Security is experimental software. It does not guarantee detection or removal of all threats and is not a substitute for supported OS security updates.

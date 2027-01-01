@@ -9,7 +9,7 @@ public sealed class AuthenticodeVerificationService
 {
     private static readonly Guid GenericVerifyV2 = new("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
     private const uint UiChoiceNone = 2, UnionChoiceFile = 1, StateActionVerify = 1, StateActionClose = 2;
-    private const uint ProviderFlagSafer = 0x00000100, ProviderFlagRevocationCheckNone = 0x00000010;
+    private const uint RevocationChecksNone = 0, ProviderFlagRevocationCheckNone = 0x00000010;
 
     public AuthenticodeVerificationResult Verify(string path)
     {
@@ -28,7 +28,7 @@ public sealed class AuthenticodeVerificationService
             Marshal.StructureToPtr(fileInfo, filePtr, false);
             fileInfoMarshaled = true;
             var data = new WinTrustData { StructSize = (uint)Marshal.SizeOf<WinTrustData>(), UiChoice = UiChoiceNone, UnionChoice = UnionChoiceFile, FileInfo = filePtr,
-                StateAction = StateActionVerify, ProviderFlags = ProviderFlagSafer | ProviderFlagRevocationCheckNone };
+                RevocationChecks = RevocationChecksNone, StateAction = StateActionVerify, ProviderFlags = ProviderFlagRevocationCheckNone };
             Marshal.StructureToPtr(data, dataPtr, false);
             var status = WinVerifyTrust(IntPtr.Zero, ref GenericVerifyV2, dataPtr);
             var trusted = status == 0;
@@ -42,7 +42,7 @@ public sealed class AuthenticodeVerificationService
             try
             {
                 var close = new WinTrustData { StructSize = (uint)Marshal.SizeOf<WinTrustData>(), UiChoice = UiChoiceNone, UnionChoice = UnionChoiceFile, FileInfo = filePtr,
-                    StateAction = StateActionClose, ProviderFlags = ProviderFlagSafer | ProviderFlagRevocationCheckNone };
+                    RevocationChecks = RevocationChecksNone, StateAction = StateActionClose, ProviderFlags = ProviderFlagRevocationCheckNone };
                 Marshal.StructureToPtr(close, dataPtr, false);
                 _ = WinVerifyTrust(IntPtr.Zero, ref GenericVerifyV2, dataPtr);
             }
@@ -96,7 +96,7 @@ public sealed class AuthenticodeVerificationService
         public IntPtr FileInfo;
         public uint StateAction;
         public IntPtr StateData;
-        public string? UrlReference;
+        public IntPtr UrlReference;
         public uint ProviderFlags, UiContext;
     }
 }

@@ -56,11 +56,11 @@ public partial class MainWindow : Window
     private DateTimeOffset? _monitorStartedAt;
     private DateTimeOffset? _monitorFinishedAt;
     private CancellationTokenSource? _monitorCancellation;
-    private CancellationTokenSource? _scanCancellation;
+    private CancellationTokenSource? _scanCancellation;\n    private readonly ObservableCollection<ApplicationErrorRecord> _applicationErrorRows = new();
 
     public MainWindow()
     {
-        InitializeComponent();
+        InitializeComponent();\n        ApplicationErrorsGrid.ItemsSource = _applicationErrorRows;\n        ApplicationErrorLogPath.Text = $"Журнал: {App.ErrorAnalyzer.LogPath}";\n        App.ErrorAnalyzer.ErrorRecorded += OnApplicationErrorRecorded;\n        RefreshApplicationErrors();
         _realTimeProtection = new RealTimeProtectionService(_scanner);
         _realTimeProtection.FindingDetected += OnRealtimeFindingDetected;
         _realTimeProtection.StatusChanged += OnRealtimeStatusChanged;
@@ -938,7 +938,7 @@ public partial class MainWindow : Window
             $"Код: {result.StatusCode}",
             $"Издатель: {result.SignerSubject ?? "—"}",
             $"Центр сертификации: {result.SignerIssuer ?? "—"}",
-            $"Отпечаток: {result.Thumbprint ?? "—"},
+            $"Отпечаток: {result.Thumbprint ?? "—"}",
             $"Результат: {result.Summary}",
             $"Проверено UTC: {result.CheckedAtUtc:O}",
             "Примечание: доверенная подпись не гарантирует безопасность; проверка отзыва по сети отключена.");
@@ -1094,6 +1094,69 @@ public partial class MainWindow : Window
         var signedTable = _peRows.Count(x => x.HasAuthenticodeCertificateTable);
         PeStatus.Text = $"Обработано: {_peRows.Count}; таблица сертификатов присутствует: {signedTable}. " +
             "Действительность и доверие подписи этим модулем не проверяются.";
+    }
+
+    private void OnApplicationErrorRecorded(object? sender, ApplicationErrorRecord record)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(() => OnApplicationErrorRecorded(sender, record)));
+            return;
+        }
+        _applicationErrorRows.Insert(0, record);
+        while (_applicationErrorRows.Count > 250) _applicationErrorRows.RemoveAt(_applicationErrorRows.Count - 1);
+        ApplicationErrorStatus.Text = $"Обнаружена ошибка: {record.Category}. {record.Message}";
+        ApplicationErrorsGrid.SelectedItem = record;
+        ApplicationErrorsGrid.ScrollIntoView(record);
+    }
+
+    private void RefreshApplicationErrors_Click(object sender, RoutedEventArgs e) => RefreshApplicationErrors();
+
+    private void RefreshApplicationErrors()
+    {
+        _applicationErrorRows.Clear();
+        foreach (var record in App.ErrorAnalyzer.ReadRecent()) _applicationErrorRows.Add(record);
+        ApplicationErrorStatus.Text = _applicationErrorRows.Count == 0
+            ? "Ошибок приложения не зарегистрировано."
+            : $"Записей диагностики: {_applicationErrorRows.Count}. Последняя ошибка показана первой.";
+    }
+
+    private void ApplicationErrorsGrid_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (ApplicationErrorsGrid.SelectedItem is not ApplicationErrorRecord record)
+        {
+            ApplicationErrorRecommendation.Text = "Выбери ошибку в списке.";
+            ApplicationErrorSource.Text = string.Empty;
+            ApplicationErrorDetails.Clear();
+            return;
+        }
+        ApplicationErrorRecommendation.Text = $"Что произошло: {record.Category}{Environment.NewLine}{record.Message}{Environment.NewLine}{Environment.NewLine}Что сделать: {record.SuggestedAction}";
+        ApplicationErrorSource.Text = $"Этап: {record.Stage}{Environment.NewLine}Тип: {record.ExceptionType}{Environment.NewLine}Источник: {record.Source}{Environment.NewLine}Файл: {record.FilePath ?? "не определён"}";
+        ApplicationErrorDetails.Text = record.Details;
+    }
+
+    private void CopyApplicationErrorDetails_Click(object sender, RoutedEventArgs e)
+    {
+        if (ApplicationErrorsGrid.SelectedItem is not ApplicationErrorRecord record)
+        {
+            ApplicationErrorStatus.Text = "Сначала выбери зарегистрированную ошибку.";
+            return;
+        }
+        var details = string.Join(Environment.NewLine,
+            $"Время UTC: {record.TimestampUtc:O}", $"Важность: {record.Severity}",
+            $"Этап: {record.Stage}", $"Категория: {record.Category}", $"Тип: {record.ExceptionType}",
+            $"Сообщение: {record.Message}", $"Рекомендация: {record.SuggestedAction}",
+            $"Источник: {record.Source}", $"Файл: {record.FilePath ?? "не определён"}",
+            $"Журнал: {App.ErrorAnalyzer.LogPath}", record.Details);
+        try
+        {
+            Clipboard.SetText(details);
+            ApplicationErrorStatus.Text = "Подробности ошибки скопированы.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
+        {
+            ApplicationErrorStatus.Text = $"Не удалось скопировать сведения: {ex.Message}";
+        }
     }
 
     protected override void OnClosed(EventArgs e)

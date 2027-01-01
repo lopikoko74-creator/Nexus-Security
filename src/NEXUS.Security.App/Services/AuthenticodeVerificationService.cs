@@ -25,7 +25,7 @@ public sealed class AuthenticodeVerificationService
         try
         {
             Marshal.StructureToPtr(fileInfo, filePtr, false);
-            var data = new WinTrustData { UiChoice = UiChoiceNone, UnionChoice = UnionChoiceFile, FileInfo = filePtr,
+            var data = new WinTrustData { StructSize = (uint)Marshal.SizeOf<WinTrustData>(), UiChoice = UiChoiceNone, UnionChoice = UnionChoiceFile, FileInfo = filePtr,
                 StateAction = StateActionVerify, ProviderFlags = ProviderFlagSafer | ProviderFlagRevocationCheckNone };
             Marshal.StructureToPtr(data, dataPtr, false);
             var status = WinVerifyTrust(IntPtr.Zero, ref GenericVerifyV2, dataPtr);
@@ -39,7 +39,7 @@ public sealed class AuthenticodeVerificationService
         {
             try
             {
-                var close = new WinTrustData { UiChoice = UiChoiceNone, UnionChoice = UnionChoiceFile, FileInfo = filePtr,
+                var close = new WinTrustData { StructSize = (uint)Marshal.SizeOf<WinTrustData>(), UiChoice = UiChoiceNone, UnionChoice = UnionChoiceFile, FileInfo = filePtr,
                     StateAction = StateActionClose, ProviderFlags = ProviderFlagSafer | ProviderFlagRevocationCheckNone };
                 Marshal.StructureToPtr(close, dataPtr, false);
                 _ = WinVerifyTrust(IntPtr.Zero, ref GenericVerifyV2, dataPtr);

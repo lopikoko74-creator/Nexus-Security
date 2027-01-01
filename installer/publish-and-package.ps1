@@ -47,6 +47,14 @@ $exeInfo = Get-Item -LiteralPath $exe
 if ($exeInfo.Length -lt 100KB) { throw "Published executable is unexpectedly small ($($exeInfo.Length) bytes)." }
 if (@(Get-ChildItem -LiteralPath $publish -File -Recurse).Count -lt 1) { throw "Publish output is empty." }
 
+# Reject reparse points in the publish tree: the installer must not follow external links.
+$reparseItems = @(Get-ChildItem -LiteralPath $publish -Force -Recurse | Where-Object {
+    ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0
+})
+if ($reparseItems.Count -gt 0) {
+    throw "Publish output contains reparse points; refusing to package external targets."
+}
+
 # Verify the published application is a native x64 PE before packaging.
 $bytes = [IO.File]::ReadAllBytes($exe)
 if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
@@ -121,7 +129,9 @@ if ($verifiedManifest.application.sha256 -ne $verifiedAppHash -or
 }
 if ($verifiedManifest.installer.sha256 -ne $verifiedInstallerHash -or
     $verifiedManifest.installer.sizeBytes -ne (Get-Item -LiteralPath $installer).Length -or
-    $checksumText -notmatch [regex]::Escape($verifiedInstallerHash)) {
+    $checksumText.Trim() -cne "$verifiedInstallerHash  $([IO.Path]::GetFileName($installer))") {
     throw "Installer metadata or checksum verification failed."
 }
 Write-Host "Release metadata verification: passed"
+& (Join-Path $PSScriptRoot "verify-release.ps1") -ManifestPath $manifestPath
+if ($LASTEXITCODE -ne 0) { throw "Independent release verification failed." }

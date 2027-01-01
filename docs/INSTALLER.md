@@ -42,3 +42,11 @@ After a successful local packaging run, the script also writes:
 - `NEXUS-Security-Release-<version>.json` — release metadata with product version, target architecture, self-contained/single-file flags, file sizes and SHA-256 hashes for both the application executable and installer.
 
 The packaging script reads the published executable's PE header and refuses to package it unless its machine type is x64 (0x8664). This is a structural architecture check, not a signature or malware-safety verdict. The JSON manifest is generated locally after packaging and is not digitally signed; verify the checksum through a trusted channel. Before reporting success, the script re-reads the manifest and recomputes both artifact hashes and sizes, then checks the installer sidecar against the recomputed installer hash.
+
+## Independent artifact verification
+
+A release can be checked again after packaging or after copying the artifacts to another folder. Run:
+
+    .\installer\verify-release.ps1 -ManifestPath .\artifacts\installer\NEXUS-Security-Release-0.1.0.json
+
+The verifier checks the manifest schema and target, artifact names, byte sizes, SHA-256 hashes, x64 PE machine type and the exact installer checksum sidecar line. It performs local read-only checks and does not contact a server. A passing hash check proves that files match the manifest, not who produced them; use a trusted channel for the manifest and a genuine publisher signature for identity.

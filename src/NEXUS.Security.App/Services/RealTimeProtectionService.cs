@@ -51,21 +51,6 @@ public sealed class RealTimeProtectionService : IDisposable
             if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
                 throw new IOException("Нельзя наблюдать за корневой reparse point.");
 
-            _root = root;
-            _droppedEvents = 0;
-            _watcherErrors = 0;
-            _queued.Clear();
-            _queue = Channel.CreateBounded<string>(new BoundedChannelOptions(QueueCapacity)
-            {
-                SingleReader = true,
-                SingleWriter = false,
-                FullMode = BoundedChannelFullMode.Wait
-            });
-            _cancellation = new CancellationTokenSource();
-            var activeQueue = _queue;
-            var activeCancellation = _cancellation;
-            _worker = Task.Run(() => ConsumeAsync(activeQueue.Reader, activeCancellation.Token));
-
             var watcher = new FileSystemWatcher(root)
             {
                 IncludeSubdirectories = true,
@@ -79,8 +64,40 @@ public sealed class RealTimeProtectionService : IDisposable
             watcher.Changed += OnChanged;
             watcher.Renamed += OnRenamed;
             watcher.Error += OnWatcherError;
+
+            _root = root;
+            _droppedEvents = 0;
+            _watcherErrors = 0;
+            _queued.Clear();
+            var activeQueue = Channel.CreateBounded<string>(new BoundedChannelOptions(QueueCapacity)
+            {
+                SingleReader = true,
+                SingleWriter = false,
+                FullMode = BoundedChannelFullMode.Wait
+            });
+            var activeCancellation = new CancellationTokenSource();
+            _queue = activeQueue;
+            _cancellation = activeCancellation;
+            _worker = Task.Run(() => ConsumeAsync(activeQueue.Reader, activeCancellation.Token));
             _watcher = watcher;
-            watcher.EnableRaisingEvents = true;
+            try
+            {
+                watcher.EnableRaisingEvents = true;
+            }
+            catch
+            {
+                watcher.Dispose();
+                _watcher = null;
+                activeQueue.Writer.TryComplete();
+                activeCancellation.Cancel();
+                _ = _worker.ContinueWith(_ => activeCancellation.Dispose(),
+                    CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+                _queue = null;
+                _cancellation = null;
+                _worker = null;
+                _root = null;
+                throw;
+            }
         }
 
         StatusChanged?.Invoke($"Наблюдение включено: {Path.GetFullPath(directory)}. Проверяются новые и изменённые файлы.");

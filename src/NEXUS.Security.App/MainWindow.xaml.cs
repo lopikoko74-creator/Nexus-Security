@@ -316,7 +316,7 @@ public partial class MainWindow : Window
 
     private void OnRealtimeStatusChanged(string message)
     {
-        Dispatcher.BeginInvoke(() => RealtimeStatus.Text = message);
+        Dispatcher.InvokeAsync(() => RealtimeStatus.Text = message);
     }
 
     private void UpdateRealtimeStatus()

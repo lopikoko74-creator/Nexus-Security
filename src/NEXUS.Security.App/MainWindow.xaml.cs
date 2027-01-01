@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private readonly FileInventoryService _fileInventory = new();
     private readonly CleanupService _cleanup = new();
     private readonly NexusAvScanner _scanner = new();
+    private readonly SignatureDatabaseService _signatureDatabase = new();
     private readonly QuarantineService _quarantine = new();
     private readonly AuthenticodeVerificationService _authenticode = new();
     private readonly ProcessBehaviorAnalyzer _behaviorAnalyzer = new();
@@ -268,6 +269,46 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             ScanStatus.Text = $"Ошибка сканирования: {ex.Message}";
+        }
+    }
+
+    private void ImportSignatureDatabase_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Выбрать локальную базу сигнатур NEXUS",
+            Filter = "JSON база сигнатур (*.json)|*.json",
+            Multiselect = false,
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            var status = _signatureDatabase.InstallFromFile(dialog.FileName);
+            _scanner.ReloadSignatures();
+            SignatureDatabaseStatus.Text = $"{status.Message} Загружено в сканер: {_scanner.SignatureCount}.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+                                   ArgumentException or System.Security.SecurityException or
+                                   System.Text.Json.JsonException or InvalidDataException)
+        {
+            SignatureDatabaseStatus.Text = $"Импорт отклонён: {ex.Message}";
+        }
+    }
+
+    private void RestoreSignatureDatabase_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var status = _signatureDatabase.RestoreBackup();
+            _scanner.ReloadSignatures();
+            SignatureDatabaseStatus.Text = $"{status.Message} Загружено в сканер: {_scanner.SignatureCount}.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+                                   ArgumentException or System.Security.SecurityException or InvalidDataException)
+        {
+            SignatureDatabaseStatus.Text = $"Откат не выполнен: {ex.Message}";
         }
     }
 

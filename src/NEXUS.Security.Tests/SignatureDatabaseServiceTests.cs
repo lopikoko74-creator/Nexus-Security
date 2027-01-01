@@ -1,0 +1,118 @@
+using System.Security.Cryptography;
+using System.Text;
+using NEXUS.Security.Services;
+
+namespace NEXUS.Security.Tests;
+
+public sealed class SignatureDatabaseServiceTests
+{
+    [Fact]
+    public void LoadsValidDatabaseCaseInsensitively()
+    {
+        var root = CreateRoot();
+        try
+        {
+            var source = WriteDatabase(root, new string('A', 64), "Test family");
+            var service = new SignatureDatabaseService(Path.Combine(root, "store"));
+            var result = service.InstallFromFile(source);
+            Assert.True(result.IsValid);
+            Assert.Equal(1, result.SignatureCount);
+            Assert.True(service.LoadSignatures().ContainsKey(new string('a', 64)));
+        }
+        finally { DeleteRoot(root); }
+    }
+
+    [Fact]
+    public void RejectsInvalidHashWithoutChangingInstalledDatabase()
+    {
+        var root = CreateRoot();
+        try
+        {
+            var store = Path.Combine(root, "store");
+            var service = new SignatureDatabaseService(store);
+            var valid = WriteDatabase(root, new string('b', 64), "Known test");
+            service.InstallFromFile(valid);
+            var before = File.ReadAllText(service.DatabasePath);
+            var invalid = Path.Combine(root, "invalid.json");
+            File.WriteAllText(invalid, """{"schemaVersion":1,"sha256":{"not-a-hash":"bad"}}""");
+
+            Assert.Throws<InvalidDataException>(() => service.InstallFromFile(invalid));
+            Assert.Equal(before, File.ReadAllText(service.DatabasePath));
+        }
+        finally { DeleteRoot(root); }
+    }
+
+    [Fact]
+    public void KeepsPreviousDatabaseAsBackupAndCanRestoreIt()
+    {
+        var root = CreateRoot();
+        try
+        {
+            var service = new SignatureDatabaseService(Path.Combine(root, "store"));
+            var first = WriteDatabase(root, new string('c', 64), "First");
+            var second = WriteDatabase(root, new string('d', 64), "Second");
+            service.InstallFromFile(first);
+            service.InstallFromFile(second);
+
+            Assert.True(File.Exists(service.BackupPath));
+            Assert.Contains(new string('d', 64), service.LoadSignatures().Keys);
+            var restored = service.RestoreBackup();
+
+            Assert.True(restored.IsValid);
+            Assert.Contains(new string('c', 64), service.LoadSignatures().Keys);
+        }
+        finally { DeleteRoot(root); }
+    }
+
+    [Fact]
+    public void RejectsUnsupportedSchemaAndOversizedInput()
+    {
+        var root = CreateRoot();
+        try
+        {
+            var service = new SignatureDatabaseService(Path.Combine(root, "store"));
+            var unsupported = Path.Combine(root, "unsupported.json");
+            File.WriteAllText(unsupported, """{"schemaVersion":2,"sha256":{}}""");
+            Assert.Throws<InvalidDataException>(() => service.InstallFromFile(unsupported));
+
+            var oversized = Path.Combine(root, "oversized.json");
+            using (var stream = new FileStream(oversized, FileMode.CreateNew))
+                stream.SetLength(SignatureDatabaseService.MaxDatabaseBytes + 1);
+            Assert.Throws<InvalidDataException>(() => service.InstallFromFile(oversized));
+        }
+        finally { DeleteRoot(root); }
+    }
+
+    [Fact]
+    public void RejectsEmptyOrControlCharacterDescriptions()
+    {
+        var root = CreateRoot();
+        try
+        {
+            var service = new SignatureDatabaseService(Path.Combine(root, "store"));
+            var invalid = Path.Combine(root, "invalid.json");
+            File.WriteAllText(invalid, $$"""{"schemaVersion":1,"sha256":{"{{new string('e',64)}}":"bad\nname"}}""");
+            Assert.Throws<InvalidDataException>(() => service.InstallFromFile(invalid));
+        }
+        finally { DeleteRoot(root); }
+    }
+
+    private static string WriteDatabase(string root, string hash, string label)
+    {
+        var path = Path.Combine(root, Guid.NewGuid().ToString("N") + ".json");
+        File.WriteAllText(path, $$"""{"schemaVersion":1,"updatedUtc":"2027-01-01T00:00:00Z","sha256":{"{{hash}}":"{{label}}"}}""");
+        return path;
+    }
+
+    private static string CreateRoot()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "NEXUS-SignatureDb-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        return root;
+    }
+
+    private static void DeleteRoot(string root)
+    {
+        if (Directory.Exists(root)) Directory.Delete(root, true);
+    }
+}

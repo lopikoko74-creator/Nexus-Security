@@ -139,7 +139,12 @@
                             <Button DockPanel.Dock="Right" Content="Сканировать" Click="ScanFolder_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,8" BorderThickness="0" Margin="8,0,0,0"/>
                             <TextBox x:Name="ScanPathBox" Text="" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" Padding="9"/>
                         </DockPanel>
-                        <Button Content="В карантин выбранную подтверждённую находку" Click="QuarantineSelected_Click" HorizontalAlignment="Left" Background="#D58A45" Foreground="#1A120A" Padding="13,8" Margin="0,8,0,0" BorderThickness="0"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Импорт базы сигнатур" Click="ImportSignatureDatabase_Click" Background="#263647" Foreground="#EAF0F6" Padding="12,7" BorderThickness="0"/>
+                            <Button Content="Откатить базу" Click="RestoreSignatureDatabase_Click" Background="#263647" Foreground="#EAF0F6" Padding="12,7" Margin="8,0,0,0" BorderThickness="0"/>
+                            <Button Content="В карантин выбранную подтверждённую находку" Click="QuarantineSelected_Click" Background="#D58A45" Foreground="#1A120A" Padding="12,7" Margin="8,0,0,0" BorderThickness="0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="SignatureDatabaseStatus" Text="База загружается из локального каталога NEXUS." Foreground="#9AA8B8" TextWrapping="Wrap" Margin="0,7,0,0"/>
                         <TextBlock x:Name="ScanStatus" Text="Укажи файл или папку для проверки." Foreground="#9AA8B8" Margin="0,7,0,0"/>
                     </StackPanel>
                     <DataGrid x:Name="FindingsGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">

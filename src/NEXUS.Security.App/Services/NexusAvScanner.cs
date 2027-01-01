@@ -16,31 +16,28 @@ public sealed class NexusAvScanner
     private const string EicarMarker =
         "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
 
-    private sealed record SignatureDatabase(int SchemaVersion, Dictionary<string, string> Sha256);
     private readonly Dictionary<string, string> _signatures = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SignatureDatabaseService _database = new();
 
     public ScanStatistics LastScanStatistics { get; private set; } = new(0, 0, 0, false);
 
-    public NexusAvScanner()
+    public NexusAvScanner() => ReloadSignatures();
+
+    public int SignatureCount => _signatures.Count;
+
+    public void ReloadSignatures()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "ThreatDatabase", "signatures.json");
+        _signatures.Clear();
+        var bundledPath = Path.Combine(AppContext.BaseDirectory, "ThreatDatabase", "signatures.json");
         try
         {
-            var info = new FileInfo(path);
-            if (!info.Exists || info.Length > 5 * 1024 * 1024) return;
-            var db = JsonSerializer.Deserialize<SignatureDatabase>(File.ReadAllText(path), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            if (db?.SchemaVersion != 1 || db.Sha256 is null || db.Sha256.Count > 100_000) return;
-            foreach (var item in db.Sha256)
-            {
-                if (item.Key.Length == 64 && item.Key.All(Uri.IsHexDigit) &&
-                    !string.IsNullOrWhiteSpace(item.Value) && item.Value.Length <= 200)
-                    _signatures[item.Key] = item.Value;
-            }
+            foreach (var item in _database.LoadSignatures(bundledPath))
+                _signatures[item.Key] = item.Value;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
-                                   JsonException or ArgumentException)
+                                   JsonException or ArgumentException or InvalidDataException)
         {
-            // An invalid or unavailable database is empty, never proof that files are clean.
+            // A broken database is never treated as proof that a file is clean.
         }
     }
 

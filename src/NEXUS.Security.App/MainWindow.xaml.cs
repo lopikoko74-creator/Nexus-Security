@@ -58,14 +58,16 @@ public partial class MainWindow : Window
     private DateTimeOffset? _monitorStartedAt;
     private DateTimeOffset? _monitorFinishedAt;
     private CancellationTokenSource? _monitorCancellation;
-    private CancellationTokenSource? _scanCancellation;\n    private readonly ObservableCollection<ApplicationErrorRecord> _applicationErrorRows = new();
+    private CancellationTokenSource? _scanCancellation;
+    private readonly ObservableCollection<ApplicationErrorRecord> _applicationErrorRows = new();
     private System.ComponentModel.ICollectionView? _applicationErrorView;
     private string _applicationErrorSearch = string.Empty;
     private string _applicationErrorSeverity = "Все уровни";
 
     public MainWindow()
     {
-        InitializeComponent();\n        _applicationErrorView = System.Windows.Data.CollectionViewSource.GetDefaultView(_applicationErrorRows);
+        InitializeComponent();
+        _applicationErrorView = System.Windows.Data.CollectionViewSource.GetDefaultView(_applicationErrorRows);
         _applicationErrorView.Filter = MatchesApplicationErrorFilter;
         ApplicationErrorsGrid.ItemsSource = _applicationErrorView;\n        ApplicationErrorLogPath.Text = $"Журнал: {App.ErrorAnalyzer.LogPath}";\n        App.ErrorAnalyzer.ErrorRecorded += OnApplicationErrorRecorded;\n        RefreshApplicationErrors();
         _realTimeProtection = new RealTimeProtectionService(_scanner);
@@ -1176,7 +1178,8 @@ public partial class MainWindow : Window
 
     private void ApplyApplicationErrorFilter()
     {
-        _applicationErrorView?.Refresh();
+        if (_applicationErrorView is null) return;
+        _applicationErrorView.Refresh();
         var visible = _applicationErrorView?.Cast<object>().Count() ?? 0;
         ApplicationErrorTotalValue.Text = _applicationErrorRows.Count.ToString("N0");
         ApplicationErrorCriticalValue.Text = _applicationErrorRows.Count(x => x.Severity == "Критическая").ToString("N0");

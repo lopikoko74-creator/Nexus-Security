@@ -67,6 +67,45 @@ public sealed class QuarantineServiceTests
     }
 
     [Fact]
+    public void QuarantineAndRestore_WritesDurableTransactionPhases()
+    {
+        var root = CreateTempDirectory();
+        var source = Path.Combine(root, "source.bin");
+        var vault = Path.Combine(root, "vault");
+        File.WriteAllText(source, "journal-test");
+        try
+        {
+            var service = new QuarantineService(vault);
+            var entry = service.Quarantine(source);
+            var restored = service.Restore(entry.Id);
+            var journal = File.ReadAllLines(Path.Combine(vault, "transactions.jsonl"));
+            Assert.Contains(journal, line => line.Contains("quarantine") && line.Contains("prepared"));
+            Assert.Contains(journal, line => line.Contains("quarantine") && line.Contains("completed"));
+            Assert.Contains(journal, line => line.Contains("restore") && line.Contains("completed"));
+            Assert.Equal("journal-test", File.ReadAllText(restored));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void QuarantineJournal_CorruptionBlocksFurtherDestructiveOperations()
+    {
+        var root = CreateTempDirectory();
+        var vault = Path.Combine(root, "vault");
+        var source = Path.Combine(root, "source.bin");
+        Directory.CreateDirectory(vault);
+        File.WriteAllText(Path.Combine(vault, "transactions.jsonl"), "{broken-json}" + Environment.NewLine);
+        File.WriteAllText(source, "must-remain");
+        try
+        {
+            var service = new QuarantineService(vault);
+            Assert.Throws<InvalidDataException>(() => service.Quarantine(source));
+            Assert.Equal("must-remain", File.ReadAllText(source));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public void DeletePermanently_RemovesPayloadAndManifest()
     {
         var root = CreateTempDirectory();

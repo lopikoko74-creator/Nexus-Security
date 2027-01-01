@@ -13,6 +13,7 @@ public sealed class QuarantineService
     private const long MaxQuarantineFileBytes = 512L * 1024 * 1024;
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private readonly string _root;
+    private readonly QuarantineTransactionJournal _journal;
 
     public QuarantineService(string? root = null)
     {
@@ -21,6 +22,7 @@ public sealed class QuarantineService
             "NEXUS Security", "Quarantine"));
         Directory.CreateDirectory(_root);
         RejectReparsePoint(_root);
+        _journal = new QuarantineTransactionJournal(_root);
     }
 
     public IReadOnlyList<QuarantineEntry> GetEntries()
@@ -98,17 +100,21 @@ public sealed class QuarantineService
                 DateTimeOffset.UtcNow, storedName);
             WriteManifestAtomically(entry, manifestPath);
 
+            _journal.Append(id, "quarantine", "prepared", source);
             try
             {
                 File.Delete(source);
             }
             catch
             {
+                TryAppendFailure(id, "quarantine", "source-delete-failed", source);
                 TryDelete(manifestPath);
                 TryDelete(payloadPath);
                 throw;
             }
 
+            _journal.Append(id, "quarantine", "source-deleted", source);
+            _journal.Append(id, "quarantine", "completed", source);
             return entry;
         }
         finally
@@ -144,9 +150,12 @@ public sealed class QuarantineService
             if (!string.Equals(HashFile(temp), entry.Sha256, StringComparison.Ordinal))
                 throw new IOException("Контрольная сумма восстановительной копии не совпала.");
 
+            _journal.Append(id, "restore", "prepared", destination);
             File.Move(temp, destination);
-            TryDelete(payload);
-            TryDelete(GetManifestPath(id));
+            _journal.Append(id, "restore", "destination-created", destination);
+            File.Delete(payload);
+            File.Delete(GetManifestPath(id));
+            _journal.Append(id, "restore", "completed", destination);
             return destination;
         }
         finally { TryDelete(temp); }
@@ -157,8 +166,11 @@ public sealed class QuarantineService
         EnsureVaultSafe();
         EnsureValidId(id);
         _ = ReadEntry(id);
+        _journal.Append(id, "permanent-delete", "prepared", null);
         File.Delete(GetPayloadPath(id));
+        _journal.Append(id, "permanent-delete", "payload-deleted", null);
         File.Delete(GetManifestPath(id));
+        _journal.Append(id, "permanent-delete", "completed", null);
     }
 
     private QuarantineEntry ReadEntry(Guid id)
@@ -196,6 +208,14 @@ public sealed class QuarantineService
             File.Move(temp, path);
         }
         finally { TryDelete(temp); }
+    }
+
+    private void TryAppendFailure(Guid id, string operation, string phase, string? path)
+    {
+        try { _journal.Append(id, operation, phase, path); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        catch (System.Security.SecurityException) { }
     }
 
     private void EnsureVaultSafe() => RejectReparsePoint(_root);

@@ -165,7 +165,7 @@ public sealed class QuarantineService
         var directory = Path.GetDirectoryName(destination);
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
             throw new DirectoryNotFoundException("Каталог восстановления не существует.");
-        RejectReparsePoint(directory);
+        RejectReparsePath(directory);
 
         var temp = Path.Combine(directory, "." + Path.GetFileName(destination) + "." + id.ToString("N") + ".restore");
         try
@@ -253,7 +253,18 @@ public sealed class QuarantineService
         catch (System.Security.SecurityException) { }
     }
 
-    private void EnsureVaultSafe() => RejectReparsePoint(_root);
+    private void EnsureVaultSafe() => RejectReparsePath(_root);
+
+    private static void RejectReparsePath(string path)
+    {
+        DirectoryInfo? current = new(Path.GetFullPath(path));
+        while (current is not null)
+        {
+            if ((current.Attributes & FileAttributes.ReparsePoint) != 0)
+                throw new IOException($"Путь содержит reparse point: {current.FullName}");
+            current = current.Parent;
+        }
+    }
 
     private static bool IsRegularFile(string path)
     {

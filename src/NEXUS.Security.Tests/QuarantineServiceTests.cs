@@ -1,0 +1,91 @@
+using System.Security.Cryptography;
+using NEXUS.Security.Services;
+
+namespace NEXUS.Security.Tests;
+
+public sealed class QuarantineServiceTests
+{
+    [Fact]
+    public void QuarantineAndRestore_PreservesBytesAndHash()
+    {
+        var root = CreateTempDirectory();
+        var vault = Path.Combine(root, "vault");
+        var source = Path.Combine(root, "sample.bin");
+        var bytes = Enumerable.Range(0, 4096).Select(x => (byte)(x % 251)).ToArray();
+        File.WriteAllBytes(source, bytes);
+        try
+        {
+            var service = new QuarantineService(vault);
+            var entry = service.Quarantine(source);
+            Assert.False(File.Exists(source));
+            Assert.Single(service.GetEntries());
+            Assert.Equal(Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), entry.Sha256);
+
+            var restored = service.Restore(entry.Id);
+            Assert.Equal(source, restored);
+            Assert.Equal(bytes, File.ReadAllBytes(restored));
+            Assert.Empty(service.GetEntries());
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Restore_DoesNotOverwriteExistingDestination()
+    {
+        var root = CreateTempDirectory();
+        var source = Path.Combine(root, "source.bin");
+        var destination = Path.Combine(root, "destination.bin");
+        File.WriteAllText(source, "original");
+        File.WriteAllText(destination, "keep");
+        try
+        {
+            var service = new QuarantineService(Path.Combine(root, "vault"));
+            var entry = service.Quarantine(source);
+            Assert.Throws<IOException>(() => service.Restore(entry.Id, destination));
+            Assert.Equal("keep", File.ReadAllText(destination));
+            Assert.Single(service.GetEntries());
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Restore_BlocksTamperedQuarantinePayload()
+    {
+        var root = CreateTempDirectory();
+        var source = Path.Combine(root, "source.bin");
+        var vault = Path.Combine(root, "vault");
+        File.WriteAllText(source, "original");
+        try
+        {
+            var service = new QuarantineService(vault);
+            var entry = service.Quarantine(source);
+            File.WriteAllText(Path.Combine(vault, entry.StoredFileName), "tampered");
+            Assert.Throws<IOException>(() => service.Restore(entry.Id));
+            Assert.False(File.Exists(source));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void DeletePermanently_RemovesPayloadAndManifest()
+    {
+        var root = CreateTempDirectory();
+        var source = Path.Combine(root, "source.bin");
+        File.WriteAllText(source, "sample");
+        try
+        {
+            var service = new QuarantineService(Path.Combine(root, "vault"));
+            var entry = service.Quarantine(source);
+            service.DeletePermanently(entry.Id);
+            Assert.Empty(service.GetEntries());
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    private static string CreateTempDirectory()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "NEXUS-Quarantine-Test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(path);
+        return path;
+    }
+}

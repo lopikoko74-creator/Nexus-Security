@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private readonly FileInventoryService _fileInventory = new();
     private readonly CleanupService _cleanup = new();
     private readonly NexusAvScanner _scanner = new();
+    private readonly QuarantineService _quarantine = new();
     private readonly ProcessBehaviorAnalyzer _behaviorAnalyzer = new();
     private readonly PeInspectionService _peInspector = new();
     private readonly ObservableCollection<PeInspectionResult> _peRows = new();
@@ -28,6 +29,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<FileCandidate> _cleanupRows = new();
     private readonly ObservableCollection<FileCandidate> _fileRows = new();
     private readonly ObservableCollection<SecurityFinding> _findingRows = new();
+    private readonly ObservableCollection<QuarantineEntry> _quarantineRows = new();
     private readonly List<ProcessSample[]> _monitorSnapshots = new();
     private ProcessSample[] _lastSamples = Array.Empty<ProcessSample>();
     private DateTimeOffset? _monitorStartedAt;
@@ -43,6 +45,8 @@ public partial class MainWindow : Window
         CleanupGrid.ItemsSource = _cleanupRows;
         FilesGrid.ItemsSource = _fileRows;
         FindingsGrid.ItemsSource = _findingRows;
+        QuarantineGrid.ItemsSource = _quarantineRows;
+        RefreshQuarantine();
         BehaviorGrid.ItemsSource = _behaviorRows;
         PeGrid.ItemsSource = _peRows;
         ScanPathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -261,6 +265,73 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             ScanStatus.Text = $"Ошибка сканирования: {ex.Message}";
+        }
+    }
+
+    private void QuarantineSelected_Click(object sender, RoutedEventArgs e)
+    {
+        if (FindingsGrid.SelectedItem is not SecurityFinding finding)
+        {
+            MessageBox.Show(this, "Выбери одну находку в таблице NEXUS AV.", "NEXUS Security");
+            return;
+        }
+        if (!finding.IsConfirmed)
+        {
+            MessageBox.Show(this, "В карантин разрешено помещать только подтверждённые совпадения. Эвристики требуют ручной проверки.", "NEXUS Security", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (MessageBox.Show(this, $"Переместить файл в локальный карантин?{Environment.NewLine}{finding.Path}{Environment.NewLine}{Environment.NewLine}Оригинал будет удалён только после проверки копии SHA-256.", "Подтверждение карантина", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+        try
+        {
+            var entry = _quarantine.Quarantine(finding.Path);
+            _findingRows.Remove(finding);
+            RefreshQuarantine();
+            ScanStatus.Text = $"Файл помещён в карантин. SHA-256: {entry.Sha256}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+        {
+            ScanStatus.Text = $"Карантин не выполнен: {ex.Message}";
+        }
+    }
+
+    private void RefreshQuarantine()
+    {
+        _quarantineRows.Clear();
+        foreach (var entry in _quarantine.GetEntries()) _quarantineRows.Add(entry);
+        QuarantineStatus.Text = $"Объектов в карантине: {_quarantineRows.Count}.";
+    }
+
+    private void RestoreQuarantine_Click(object sender, RoutedEventArgs e)
+    {
+        if (QuarantineGrid.SelectedItem is not QuarantineEntry entry) return;
+        if (MessageBox.Show(this, $"Восстановить файл по исходному пути?{Environment.NewLine}{entry.OriginalPath}{Environment.NewLine}{Environment.NewLine}Существующий файл не будет перезаписан.", "Подтверждение восстановления", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+        try
+        {
+            var restored = _quarantine.Restore(entry.Id);
+            RefreshQuarantine();
+            QuarantineStatus.Text = $"Восстановлено: {restored}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+        {
+            QuarantineStatus.Text = $"Восстановление не выполнено: {ex.Message}";
+        }
+    }
+
+    private void DeleteQuarantine_Click(object sender, RoutedEventArgs e)
+    {
+        if (QuarantineGrid.SelectedItem is not QuarantineEntry entry) return;
+        if (MessageBox.Show(this, $"БЕЗВОЗВРАТНО удалить объект карантина?{Environment.NewLine}{entry.OriginalPath}{Environment.NewLine}{Environment.NewLine}Восстановление после этого будет невозможно.", "Окончательное удаление", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+        try
+        {
+            _quarantine.DeletePermanently(entry.Id);
+            RefreshQuarantine();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            QuarantineStatus.Text = $"Удаление не выполнено: {ex.Message}";
         }
     }
 

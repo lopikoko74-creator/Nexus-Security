@@ -14,6 +14,7 @@ public sealed class QuarantineService
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private readonly string _root;
     private readonly QuarantineTransactionJournal _journal;
+    private readonly SecurityActionAuditLog _audit;
 
     public QuarantineService(string? root = null)
     {
@@ -23,6 +24,7 @@ public sealed class QuarantineService
         Directory.CreateDirectory(_root);
         RejectReparsePoint(_root);
         _journal = new QuarantineTransactionJournal(_root);
+        _audit = new SecurityActionAuditLog(Path.Combine(_root, "actions.audit.jsonl"));
     }
 
     public IReadOnlyList<QuarantineEntry> GetEntries()
@@ -125,6 +127,7 @@ public sealed class QuarantineService
 
             _journal.Append(id, "quarantine", "source-deleted", source);
             _journal.Append(id, "quarantine", "completed", source);
+            TryAudit("quarantine", "completed", source);
             return entry;
         }
         finally
@@ -166,6 +169,7 @@ public sealed class QuarantineService
             File.Delete(payload);
             File.Delete(GetManifestPath(id));
             _journal.Append(id, "restore", "completed", destination);
+            TryAudit("restore", "completed", destination);
             return destination;
         }
         finally { TryDelete(temp); }
@@ -181,6 +185,7 @@ public sealed class QuarantineService
         _journal.Append(id, "permanent-delete", "payload-deleted", null);
         File.Delete(GetManifestPath(id));
         _journal.Append(id, "permanent-delete", "completed", null);
+        TryAudit("permanent-delete", "completed", id.ToString("D"));
     }
 
     private QuarantineEntry ReadEntry(Guid id)
@@ -218,6 +223,12 @@ public sealed class QuarantineService
             File.Move(temp, path);
         }
         finally { TryDelete(temp); }
+    }
+
+    private void TryAudit(string action, string outcome, string? target)
+    {
+        try { _audit.Append(action, outcome, target); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or InvalidDataException) { }
     }
 
     private void TryAppendFailure(Guid id, string operation, string phase, string? path)

@@ -106,8 +106,13 @@ public sealed class SecurityActionAuditLog
 
     private void EnsureSafe()
     {
-        if ((File.GetAttributes(_root) & FileAttributes.ReparsePoint) != 0)
-            throw new IOException("Каталог аудита является reparse point.");
+        DirectoryInfo? current = new(Path.GetFullPath(_root));
+        while (current is not null)
+        {
+            if ((current.Attributes & FileAttributes.ReparsePoint) != 0)
+                throw new IOException($"Путь журнала аудита содержит reparse point: {current.FullName}");
+            current = current.Parent;
+        }
         if (File.Exists(_path) && (File.GetAttributes(_path) & FileAttributes.ReparsePoint) != 0)
             throw new IOException("Файл аудита является reparse point.");
     }

@@ -87,13 +87,17 @@
                                         <TextBlock Text="Снимок нагрузки или полноценное 30-секундное наблюдение." Foreground="#91A2B4" TextWrapping="Wrap" Margin="0,4,0,12"/>
                                         <WrapPanel>
                                             <Button Content="Обновить процессы" Click="RefreshProcesses_Click" Background="#203B3A" BorderBrush="#326A5B" Foreground="#B8F4DD" Margin="0,0,8,8"/>
-                                            <Button Content="Наблюдать 30 секунд" Click="MonitorButton_Click" Margin="0,0,0,8"/>
+                                            <Button Content="Наблюдать 30 секунд" Click="MonitorButton_Click" Margin="0,0,8,8"/>
+                                            <Button x:Name="StopMonitorButton" Content="Остановить" Click="StopMonitor_Click" IsEnabled="False" Margin="0,0,0,8"/>
                                         </WrapPanel>
                                         <Separator Background="#2B3B4D" Margin="0,5,0,13"/>
                                         <TextBlock Text="Сканирование NEXUS AV" FontSize="16" FontWeight="SemiBold"/>
                                         <TextBlock Text="Укажи путь к файлу или каталогу. Проверка выполняется локальным сканером." Foreground="#91A2B4" TextWrapping="Wrap" Margin="0,4,0,9"/>
                                         <TextBox Text="{Binding Text, ElementName=ScanPathBox, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinHeight="34" VerticalContentAlignment="Center"/>
-                                        <Button Content="Запустить сканирование" Click="ScanFolder_Click" HorizontalAlignment="Left" Background="#203B3A" BorderBrush="#326A5B" Foreground="#B8F4DD" Margin="0,10,0,0"/>
+                                        <WrapPanel Margin="0,10,0,0">
+                                            <Button x:Name="ScanButton" Content="Запустить сканирование" Click="ScanFolder_Click" HorizontalAlignment="Left" Background="#203B3A" BorderBrush="#326A5B" Foreground="#B8F4DD" Margin="0,0,8,0"/>
+                                            <Button x:Name="ScanCancelButton" Content="Отменить" Click="CancelScan_Click" IsEnabled="False"/>
+                                        </WrapPanel>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -491,7 +495,12 @@
                 </DockPanel>
             </TabItem>
         </TabControl>
-        <TextBlock Grid.Row="3" Text="NEXUS AV — экспериментальный локальный сканер. Отсутствие совпадений не гарантирует безопасность. Все операции удаления требуют явного подтверждения."
-                   Foreground="#9AA8B8" TextWrapping="Wrap" Margin="2,10,2,0"/>
+        <Border Grid.Row="3" Background="#111B26" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,10,0,0">
+            <DockPanel LastChildFill="True">
+                <TextBlock Text="NEXUS SECURITY  ·  ЛОКАЛЬНЫЙ РЕЖИМ" Foreground="#55E0AC" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,16,0"/>
+                <TextBlock Text="{Binding Text, ElementName=StatusText}" Foreground="#AAB8C6" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock DockPanel.Dock="Right" Text="Удаление — только с подтверждением" Foreground="#71869A" FontSize="10" VerticalAlignment="Center" Margin="14,0,2,0"/>
+            </DockPanel>
+        </Border>
     </Grid>
 </Window>

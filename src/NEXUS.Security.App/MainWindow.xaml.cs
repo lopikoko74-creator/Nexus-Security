@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     private DateTimeOffset? _monitorStartedAt;
     private DateTimeOffset? _monitorFinishedAt;
     private CancellationTokenSource? _monitorCancellation;
+    private CancellationTokenSource? _scanCancellation;
 
     public MainWindow()
     {
@@ -123,6 +124,7 @@ public partial class MainWindow : Window
         _monitorStartedAt = DateTimeOffset.UtcNow;
         _monitorFinishedAt = null;
         MonitorButton.IsEnabled = false;
+        StopMonitorButton.IsEnabled = true;
         MonitorValue.Text = "0 / 30 сек";
         StatusText.Text = "Идёт сбор показателей…";
         try
@@ -156,7 +158,16 @@ public partial class MainWindow : Window
             _monitorCancellation.Dispose();
             _monitorCancellation = null;
             MonitorButton.IsEnabled = true;
+            StopMonitorButton.IsEnabled = false;
         }
+    }
+
+    private void StopMonitor_Click(object sender, RoutedEventArgs e)
+    {
+        if (_monitorCancellation is null) return;
+        StopMonitorButton.IsEnabled = false;
+        StatusText.Text = "Остановка наблюдения…";
+        _monitorCancellation.Cancel();
     }
 
     private void RefreshBehaviorFindings()
@@ -286,24 +297,57 @@ public partial class MainWindow : Window
 
     private async void ScanFolder_Click(object sender, RoutedEventArgs e)
     {
+        if (_scanCancellation is not null) return;
         var path = ScanPathBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(path)) return;
+        _scanCancellation = new CancellationTokenSource();
+        ScanButton.IsEnabled = false;
+        ScanCancelButton.IsEnabled = true;
         ScanStatus.Text = "Сканирование NEXUS AV…";
+        StatusText.Text = "NEXUS AV: сканирование запущено.";
         try
         {
-            var progress = new Progress<int>(value => ScanStatus.Text = $"Сканирование NEXUS AV: {value}%");
-            var findings = await _scanner.ScanAsync(path, CancellationToken.None, progress);
+            var token = _scanCancellation.Token;
+            var progress = new Progress<int>(value =>
+            {
+                ScanStatus.Text = $"Сканирование NEXUS AV: {value}%";
+                StatusText.Text = $"NEXUS AV: {value}%";
+            });
+            var findings = await _scanner.ScanAsync(path, token, progress);
             _findingRows.Clear();
             foreach (var finding in findings) _findingRows.Add(finding);
             var stats = _scanner.LastScanStatistics;
             ScanStatus.Text = $"Завершено: найдено объектов {stats.Discovered}, проверено {stats.Scanned}, пропущено {stats.Skipped}; внимания требуют {_findingRows.Count}." + (stats.LimitReached ? " Достигнут лимит 100 000 файлов." : "") + " Отсутствие совпадений не гарантирует безопасность.";
+            StatusText.Text = $"NEXUS AV завершил проверку: файлов {stats.Scanned}, находок {_findingRows.Count}.";
             TryAudit("av.scan", "completed", $"{path}; checked={stats.Scanned}; findings={_findingRows.Count}; skipped={stats.Skipped}");
+        }
+        catch (OperationCanceledException)
+        {
+            ScanStatus.Text = "Сканирование отменено пользователем. Частичный результат не считается полной проверкой.";
+            StatusText.Text = "NEXUS AV: сканирование отменено.";
+            TryAudit("av.scan", "cancelled", path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             ScanStatus.Text = $"Ошибка сканирования: {ex.Message}";
+            StatusText.Text = "NEXUS AV: ошибка сканирования.";
             TryAudit("av.scan", "failed", path);
         }
+        finally
+        {
+            _scanCancellation.Dispose();
+            _scanCancellation = null;
+            ScanButton.IsEnabled = true;
+            ScanCancelButton.IsEnabled = false;
+        }
+    }
+
+    private void CancelScan_Click(object sender, RoutedEventArgs e)
+    {
+        if (_scanCancellation is null) return;
+        ScanCancelButton.IsEnabled = false;
+        ScanStatus.Text = "Отмена сканирования…";
+        _scanCancellation.Cancel();
     }
 
     private async void ToggleRealtimeProtection_Click(object sender, RoutedEventArgs e)
@@ -356,6 +400,9 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        _monitorCancellation?.Cancel();
+        _scanCancellation?.Cancel();
+        _defenderScanCancellation?.Cancel();
         _realTimeProtection.FindingDetected -= OnRealtimeFindingDetected;
         _realTimeProtection.StatusChanged -= OnRealtimeStatusChanged;
         _realTimeProtection.Dispose();

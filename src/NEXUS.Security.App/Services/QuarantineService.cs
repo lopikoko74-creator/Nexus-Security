@@ -62,26 +62,37 @@ public sealed class QuarantineService
         if (!File.Exists(source)) throw new FileNotFoundException("Исходный файл не найден.", source);
         RejectReparsePoint(source);
 
-        var sourceInfo = new FileInfo(source);
-        if (sourceInfo.Length > MaxQuarantineFileBytes)
-            throw new IOException("Файл превышает лимит карантина 512 МиБ.");
-
         var id = Guid.NewGuid();
         var storedName = id.ToString("N") + ".bin";
         var payloadPath = GetPayloadPath(id);
         var manifestPath = GetManifestPath(id);
         var tempPath = Path.Combine(_root, id.ToString("N") + ".tmp");
+        var sourceDirectory = Path.GetDirectoryName(source)
+            ?? throw new IOException("Не удалось определить каталог исходного файла.");
+        var stagedSource = Path.Combine(sourceDirectory,
+            "." + Path.GetFileName(source) + ".nexus-quarantine-" + id.ToString("N") + ".hold");
+        var sourceStaged = false;
+        var sourceDeleted = false;
 
         try
         {
-            string originalHash;
-            using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read,
-                       128 * 1024, FileOptions.SequentialScan))
-            {
-                originalHash = Convert.ToHexString(SHA256.HashData(input)).ToLowerInvariant();
-            }
+            // Rename the selected path within its own directory first. This binds the
+            // operation to the object actually moved and avoids deleting a replacement
+            // file that appears at the original path between hash verification and delete.
+            File.Move(source, stagedSource);
+            sourceStaged = true;
+            RejectReparsePoint(stagedSource);
 
-            using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read,
+            var sourceInfo = new FileInfo(stagedSource);
+            if (sourceInfo.Length > MaxQuarantineFileBytes)
+                throw new IOException("Файл превышает лимит карантина 512 МиБ.");
+
+            string originalHash;
+            using (var input = new FileStream(stagedSource, FileMode.Open, FileAccess.Read, FileShare.Read,
+                       128 * 1024, FileOptions.SequentialScan))
+                originalHash = Convert.ToHexString(SHA256.HashData(input)).ToLowerInvariant();
+
+            using (var input = new FileStream(stagedSource, FileMode.Open, FileAccess.Read, FileShare.Read,
                        128 * 1024, FileOptions.SequentialScan))
             using (var output = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
                        128 * 1024, FileOptions.WriteThrough))
@@ -92,43 +103,39 @@ public sealed class QuarantineService
 
             if (!string.Equals(HashFile(tempPath), originalHash, StringComparison.Ordinal))
                 throw new IOException("Контрольная сумма временной копии не совпала.");
-
-            RejectReparsePoint(source);
-            if (!string.Equals(HashFile(source), originalHash, StringComparison.Ordinal))
+            if (!string.Equals(HashFile(stagedSource), originalHash, StringComparison.Ordinal))
                 throw new IOException("Исходный файл изменился во время помещения в карантин.");
 
             File.Move(tempPath, payloadPath);
             var entry = new QuarantineEntry(id, source, originalHash, new FileInfo(payloadPath).Length,
                 DateTimeOffset.UtcNow, storedName);
             WriteManifestAtomically(entry, manifestPath);
+            _journal.Append(id, "quarantine", "prepared", source);
 
-            try
-            {
-                _journal.Append(id, "quarantine", "prepared", source);
-            }
-            catch
-            {
-                TryDelete(manifestPath);
-                TryDelete(payloadPath);
-                throw;
-            }
-
-            try
-            {
-                File.Delete(source);
-            }
-            catch
-            {
-                TryAppendFailure(id, "quarantine", "source-delete-failed", source);
-                TryDelete(manifestPath);
-                TryDelete(payloadPath);
-                throw;
-            }
-
+            File.Delete(stagedSource);
+            sourceStaged = false;
+            sourceDeleted = true;
             _journal.Append(id, "quarantine", "source-deleted", source);
             _journal.Append(id, "quarantine", "completed", source);
             TryAudit("quarantine", "completed", source);
             return entry;
+        }
+        catch
+        {
+            if (!sourceDeleted)
+            {
+                TryDelete(manifestPath);
+                TryDelete(payloadPath);
+                if (sourceStaged && File.Exists(stagedSource) && !File.Exists(source))
+                    File.Move(stagedSource, source);
+            }
+            else
+            {
+                // The verified payload and manifest remain recoverable if journal
+                // finalization fails after the original has already been removed.
+                TryAppendFailure(id, "quarantine", "journal-finalization-failed", source);
+            }
+            throw;
         }
         finally
         {

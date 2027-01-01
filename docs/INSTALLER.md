@@ -1,7 +1,7 @@
 # NEXUS Security installer
 
 ## Packaging design
-- First release target: Windows x64.
+- First release target: Windows 10/11 x64.
 - Self-contained .NET 10 publish; no separate .NET Desktop Runtime installation is required.
 - Inno Setup 6 creates a conventional Windows setup executable.
 - Default per-user install path: %LOCALAPPDATA%\Programs\NEXUS Security.
@@ -14,17 +14,21 @@ On Windows with .NET SDK 10 and Inno Setup 6 installed, run from repository root
 
     .\installer\publish-and-package.ps1 -Configuration Release -Version 0.1.0
 
-Expected outputs:
-- artifacts\publish\win-x64\ — self-contained application.
-- artifacts\installer\NEXUS-Security-Setup-0.1.0-x64.exe — setup package.
+The script validates the version, SDK, project and installer script; clears stale publish output; creates a self-contained win-x64 publish; invokes Inno Setup; verifies the resulting EXE and writes a SHA-256 sidecar file.
 
-The script validates the SDK and publish output before invoking Inno Setup. It does not run tests.
+Expected outputs:
+- artifacts\publish\win-x64\ — self-contained application publish.
+- artifacts\installer\NEXUS-Security-Setup-0.1.0-x64.exe — setup package.
+- artifacts\installer\NEXUS-Security-Setup-0.1.0-x64.exe.sha256 — checksum.
+
+## Data handling
+The application stores quarantine and audit data in the user's LocalAppData, outside the installation directory. The installer does not bundle, overwrite or delete those user files. Uninstall removes the installed application only.
 
 ## Release checklist
 - [ ] Clean install on Windows 10/11 x64.
 - [ ] Upgrade over previous version and preservation of user data.
 - [ ] Uninstall and retained quarantine/audit files.
 - [ ] Start Menu and optional Desktop shortcuts.
-- [ ] SmartScreen behavior with a genuine code-signing certificate.
-- [ ] SHA-256 checksum and release notes.
-- [ ] Keep application and installer version numbers synchronized.
+- [ ] Verify checksum on a second machine.
+- [ ] Verify SmartScreen behavior with a genuine code-signing certificate.
+- [ ] Confirm application and installer version numbers stay synchronized.

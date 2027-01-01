@@ -16,6 +16,7 @@ PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesInstallIn64BitMode=x64
 ArchitecturesAllowed=x64
+MinVersion=10.0
 OutputDir=..\artifacts\installer
 OutputBaseFilename=NEXUS-Security-Setup-{#AppVersion}-x64
 Compression=lzma2/ultra64
@@ -30,8 +31,8 @@ VersionInfoCompany=NEXUS
 VersionInfoDescription=NEXUS Security local Windows security center
 VersionInfoProductName={#AppName}
 [Languages]
-Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Создать ярлык на рабочем столе"; GroupDescription: "Дополнительные ярлыки:"; Flags: unchecked
 [Files]

@@ -112,7 +112,7 @@
                 <DockPanel Margin="12">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock Text="Проверка структуры исполняемых файлов" FontSize="18" FontWeight="SemiBold"/>
-                        <TextBlock Text="NEXUS читает заголовки EXE/DLL/SYS, архитектуру, подсистему, секции, дату линковки, SHA-256 и наличие таблицы сертификатов. Файлы не запускаются. Подпись и доверие издателю пока не валидируются." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <TextBlock Text="NEXUS читает PE-заголовки, SHA-256 и наличие таблицы сертификатов. Криптографическая проверка Authenticode и доверия Windows вынесена на отдельную вкладку." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
                         <Button Content="Выбрать файлы для анализа" Click="InspectPeFiles_Click" HorizontalAlignment="Left" Background="#246B55" Foreground="White" Padding="14,8" BorderThickness="0"/>
                         <TextBlock x:Name="PeStatus" Text="Файлы не выбраны." Foreground="#9AA8B8" Margin="0,7,0,0"/>
                     </StackPanel>
@@ -149,6 +149,26 @@
                             <DataGridTextColumn Header="Причина" Binding="{Binding Reason}" Width="2*"/>
                             <DataGridTextColumn Header="SHA-256" Binding="{Binding Sha256}" Width="2*"/>
                             <DataGridTextColumn Header="Путь" Binding="{Binding Path}" Width="3*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Цифровые подписи">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Проверка Windows Authenticode" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Text="Проверка выполняется системным механизмом Windows без запуска файла. Доверенная подпись не гарантирует безопасность. Проверка отзыва сертификатов по сети отключена: результат не подтверждает актуальный статус отзыва." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <Button x:Name="VerifySignatureButton" Content="Выбрать файлы и проверить подписи" Click="VerifyAuthenticode_Click" HorizontalAlignment="Left" Background="#246B55" Foreground="White" Padding="14,8" BorderThickness="0"/>
+                        <TextBlock x:Name="SignatureStatus" Text="Файлы не выбраны." Foreground="#9AA8B8" Margin="0,7,0,0"/>
+                    </StackPanel>
+                    <DataGrid x:Name="SignatureGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Файл" Binding="{Binding FilePath}" Width="2*"/>
+                            <DataGridCheckBoxColumn Header="Windows доверяет" Binding="{Binding IsTrusted}" Width="120"/>
+                            <DataGridTextColumn Header="Код" Binding="{Binding StatusCode}" Width="130"/>
+                            <DataGridTextColumn Header="Издатель" Binding="{Binding SignerSubject}" Width="2*"/>
+                            <DataGridTextColumn Header="Отпечаток" Binding="{Binding Thumbprint}" Width="1.5*"/>
+                            <DataGridTextColumn Header="Результат" Binding="{Binding Summary}" Width="3*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

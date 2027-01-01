@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly CleanupService _cleanup = new();
     private readonly NexusAvScanner _scanner = new();
     private readonly QuarantineService _quarantine = new();
+    private readonly AuthenticodeVerificationService _authenticode = new();
     private readonly ProcessBehaviorAnalyzer _behaviorAnalyzer = new();
     private readonly PeInspectionService _peInspector = new();
     private readonly ObservableCollection<PeInspectionResult> _peRows = new();
@@ -30,6 +31,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<FileCandidate> _fileRows = new();
     private readonly ObservableCollection<SecurityFinding> _findingRows = new();
     private readonly ObservableCollection<QuarantineEntry> _quarantineRows = new();
+    private readonly ObservableCollection<AuthenticodeVerificationResult> _signatureRows = new();
     private readonly List<ProcessSample[]> _monitorSnapshots = new();
     private ProcessSample[] _lastSamples = Array.Empty<ProcessSample>();
     private DateTimeOffset? _monitorStartedAt;
@@ -46,6 +48,7 @@ public partial class MainWindow : Window
         FilesGrid.ItemsSource = _fileRows;
         FindingsGrid.ItemsSource = _findingRows;
         QuarantineGrid.ItemsSource = _quarantineRows;
+        SignatureGrid.ItemsSource = _signatureRows;
         RefreshQuarantine();
         BehaviorGrid.ItemsSource = _behaviorRows;
         PeGrid.ItemsSource = _peRows;
@@ -265,6 +268,52 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             ScanStatus.Text = $"Ошибка сканирования: {ex.Message}";
+        }
+    }
+
+    private async void VerifyAuthenticode_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Выбрать файлы для проверки Authenticode",
+            Filter = "Исполняемые файлы (*.exe;*.dll;*.sys;*.msi)|*.exe;*.dll;*.sys;*.msi|Все файлы (*.*)|*.*",
+            Multiselect = true,
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        _signatureRows.Clear();
+        SignatureStatus.Text = $"Проверка: 0 / {dialog.FileNames.Length}";
+        VerifySignatureButton.IsEnabled = false;
+        try
+        {
+            var paths = dialog.FileNames;
+            for (var index = 0; index < paths.Length; index++)
+            {
+                try
+                {
+                    var result = await Task.Run(() => _authenticode.Verify(paths[index]));
+                    _signatureRows.Add(result);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+                                           ArgumentException or System.Security.SecurityException or
+                                           DllNotFoundException or EntryPointNotFoundException or
+                                           BadImageFormatException or System.Runtime.InteropServices.SEHException)
+                {
+                    _signatureRows.Add(new AuthenticodeVerificationResult(
+                        paths[index], OperatingSystem.IsWindows(), false, 0, "CHECK_ERROR",
+                        ex.Message, null, null, null, DateTimeOffset.UtcNow));
+                }
+                SignatureStatus.Text = $"Проверка: {index + 1} / {paths.Length}";
+            }
+
+            var trusted = _signatureRows.Count(x => x.IsTrusted);
+            var unsupported = _signatureRows.Count(x => !x.IsSupportedPlatform);
+            SignatureStatus.Text = $"Проверено: {_signatureRows.Count}; доверенных по политике Windows: {trusted}; неподдерживаемая платформа: {unsupported}. Отсутствие доверенной подписи не доказывает заражение.";
+        }
+        finally
+        {
+            VerifySignatureButton.IsEnabled = true;
         }
     }
 

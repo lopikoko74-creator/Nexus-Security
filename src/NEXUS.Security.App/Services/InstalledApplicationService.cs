@@ -52,7 +52,7 @@ public sealed class InstalledApplicationService
                             location, uninstall, key, size, false, is64Bit);
                     }
                     catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or
-                                               InvalidCastException or FormatException or ArgumentException) { }
+                                               InvalidCastException or FormatException or ArgumentException or OverflowException) { }
                 }
             }
         }

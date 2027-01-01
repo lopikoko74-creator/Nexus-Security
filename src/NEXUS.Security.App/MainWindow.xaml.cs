@@ -183,6 +183,12 @@ public partial class MainWindow : Window
     {
         var view = System.Windows.Data.CollectionViewSource.GetDefaultView(grid.ItemsSource);
         var rows = view?.Cast<object>().ToArray() ?? Array.Empty<object>();
+        ExportRowsToJson(rows, status, title, prefix);
+    }
+
+    private void ExportRowsToJson(object[] rows, System.Windows.Controls.TextBlock status,
+        string title, string prefix)
+    {
         if (rows.Length == 0) { status.Text = "Нет строк для экспорта с текущими фильтрами."; return; }
         var dialog = new SaveFileDialog { Title = title, Filter = "JSON (*.json)|*.json", DefaultExt = ".json",
             AddExtension = true, FileName = $"{prefix}-{DateTime.Now:yyyyMMdd-HHmmss}.json", OverwritePrompt = true };
@@ -230,7 +236,27 @@ public partial class MainWindow : Window
     private void WindowsEventsGrid_Export_Click(object sender, RoutedEventArgs e) => ExportFilteredGrid_Click(WindowsEventsGrid, WindowsEventsStatus, "Экспорт событий Windows", "NEXUS-Windows-Events");
     private void SignatureGrid_Export_Click(object sender, RoutedEventArgs e) => ExportFilteredGrid_Click(SignatureGrid, SignatureStatus, "Экспорт Authenticode", "NEXUS-Authenticode");
     private void QuarantineGrid_Export_Click(object sender, RoutedEventArgs e) => ExportFilteredGrid_Click(QuarantineGrid, QuarantineStatus, "Экспорт карантина", "NEXUS-Quarantine");
-    private void ActionAuditGrid_Export_Click(object sender, RoutedEventArgs e) => ExportFilteredGrid_Click(ActionAuditGrid, ActionAuditStatus, "Экспорт журнала действий", "NEXUS-Actions");
+    private void ActionAuditGrid_Export_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            // Re-verify the hash chain at export time instead of trusting cached grid rows.
+            var verified = _actionAudit.ReadAll();
+            var selected = SelectedFilter(ActionAuditOutcomeFilter);
+            var rows = verified.Where(entry =>
+                MatchesGridSearch(entry, ActionAuditSearchBox.Text.Trim()) &&
+                MatchesGridCategory(entry, "Outcome", selected)).Cast<object>().ToArray();
+            ExportRowsToJson(rows, ActionAuditStatus, "Экспорт проверенного журнала действий", "NEXUS-Actions");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                   System.Security.SecurityException)
+        {
+            App.ErrorAnalyzer.Record(ex, "Проверка целостности перед экспортом журнала действий");
+            ActionAuditStatus.Text = $"Экспорт заблокирован: {ex.Message}";
+            MessageBox.Show(this, "Журнал не прошёл проверку целостности. Экспорт отменён.\n\n" + ex.Message,
+                "NEXUS Security — журнал повреждён", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
 
     private void NavigateToTab_Click(object sender, RoutedEventArgs e)
     {

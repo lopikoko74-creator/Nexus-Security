@@ -352,14 +352,26 @@ public partial class MainWindow : Window
     private void WindowsEventsLogFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
         ApplyGridSearch(WindowsEventsGrid, WindowsEventsSearchBox.Text, "Level", SelectedFilter(WindowsEventsLevelFilter), "LogName", SelectedFilter(WindowsEventsLogFilter));
 
-    private void SignatureSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
-        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter), "HasCertificate", SelectedFilter(SignatureCertificateFilter));
-    private void SignatureTrustFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
-        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter), "HasCertificate", SelectedFilter(SignatureCertificateFilter));
-    private void SignatureCertificateFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
-        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter), "CertificateValidity", SelectedFilter(SignatureValidityFilter));
-    private void SignatureValidityFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
-        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter), "CertificateValidity", SelectedFilter(SignatureValidityFilter));
+    private void ApplySignatureFilters()
+    {
+        var view = CollectionViewSource.GetDefaultView(SignatureGrid.ItemsSource);
+        if (view is null) return;
+        var query = SignatureSearchBox.Text.Trim();
+        var trust = SelectedFilter(SignatureTrustFilter);
+        var certificate = SelectedFilter(SignatureCertificateFilter);
+        var validity = SelectedFilter(SignatureValidityFilter);
+        view.Filter = item => item is not null &&
+            MatchesGridSearch(item, query) &&
+            MatchesGridCategory(item, "IsTrusted", trust) &&
+            MatchesGridCategory(item, "HasCertificate", certificate) &&
+            MatchesGridCategory(item, "CertificateValidity", validity);
+        view.Refresh();
+    }
+
+    private void SignatureSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) => ApplySignatureFilters();
+    private void SignatureTrustFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => ApplySignatureFilters();
+    private void SignatureCertificateFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => ApplySignatureFilters();
+    private void SignatureValidityFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => ApplySignatureFilters();
 
     private void QuarantineSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
         ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text, "SizeBytes", SelectedFilter(QuarantineSizeFilter), "QuarantineAge", SelectedFilter(QuarantineAgeFilter));

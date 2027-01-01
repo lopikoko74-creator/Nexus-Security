@@ -60,8 +60,12 @@ public sealed class AuthenticodeVerificationService
             using var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
             return (cert.Subject, cert.Issuer, cert.Thumbprint, new DateTimeOffset(cert.NotBefore.ToUniversalTime()), new DateTimeOffset(cert.NotAfter.ToUniversalTime()));
         }
-        catch (CryptographicException) { return (null, null, null, null, null); }
-        catch (IOException) { return (null, null, null); }
+        catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // Metadata extraction is best-effort: a file may be unsigned, disappear, or become unreadable
+            // after WinVerifyTrust has inspected it. Always return the complete five-field tuple.
+            return (null, null, null, null, null);
+        }
     }
 
     private static string DescribeStatus(int status) => status switch

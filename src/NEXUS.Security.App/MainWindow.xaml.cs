@@ -22,7 +22,6 @@ public partial class MainWindow : Window
     private readonly NexusAvScanner _scanner = new();
     private readonly SignatureDatabaseService _signatureDatabase = new();
     private readonly RealTimeProtectionService _realTimeProtection;
-    private bool _closingForProtectionShutdown;
     private readonly QuarantineService _quarantine = new();
     private readonly SecurityActionAuditLog _actionAudit = new();
     private readonly ObservableCollection<SecurityActionAuditLog.AuditEntry> _actionAuditRows = new();

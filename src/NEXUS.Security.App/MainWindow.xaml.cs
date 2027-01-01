@@ -240,6 +240,7 @@ public partial class MainWindow : Window
                                        UnauthorizedAccessException or IOException) { skipped++; }
         }
         AppsStatus.Text = $"Запущено деинсталляторов: {launched}; пропущено: {skipped}.";
+        TryAudit("applications.uninstall", "completed", $"launched={launched}; skipped={skipped}; selected={selected.Length}");
         MessageBox.Show(this, "Штатные деинсталляторы завершили работу или были запущены. Обнови список и проверь результат вручную.",
             "NEXUS Security", MessageBoxButton.OK, MessageBoxImage.Information);
         LoadApplications_Click(this, new RoutedEventArgs());
@@ -296,10 +297,12 @@ public partial class MainWindow : Window
             foreach (var finding in findings) _findingRows.Add(finding);
             var stats = _scanner.LastScanStatistics;
             ScanStatus.Text = $"Завершено: найдено объектов {stats.Discovered}, проверено {stats.Scanned}, пропущено {stats.Skipped}; внимания требуют {_findingRows.Count}." + (stats.LimitReached ? " Достигнут лимит 100 000 файлов." : "") + " Отсутствие совпадений не гарантирует безопасность.";
+            TryAudit("av.scan", "completed", $"{path}; checked={stats.Scanned}; findings={_findingRows.Count}; skipped={stats.Skipped}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             ScanStatus.Text = $"Ошибка сканирования: {ex.Message}";
+            TryAudit("av.scan", "failed", path);
         }
     }
 
@@ -320,11 +323,13 @@ public partial class MainWindow : Window
                 RealtimePathBox.IsEnabled = false;
             }
             UpdateRealtimeStatus();
+            TryAudit("realtime.toggle", _realTimeProtection.IsRunning ? "started" : "stopped", RealtimePathBox.Text.Trim());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
                                    InvalidOperationException or System.Security.SecurityException)
         {
             RealtimeStatus.Text = $"Не удалось изменить режим наблюдения: {ex.Message}";
+            TryAudit("realtime.toggle", "failed", ex.GetType().Name);
         }
     }
 
@@ -372,12 +377,14 @@ public partial class MainWindow : Window
             var status = _signatureDatabase.InstallFromFile(dialog.FileName);
             _scanner.ReloadSignatures();
             SignatureDatabaseStatus.Text = $"{status.Message} Загружено в сканер: {_scanner.SignatureCount}.";
+            TryAudit("database.import", "completed", $"{dialog.FileName}; signatures={status.SignatureCount}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
                                    ArgumentException or System.Security.SecurityException or
                                    System.Text.Json.JsonException or InvalidDataException)
         {
             SignatureDatabaseStatus.Text = $"Импорт отклонён: {ex.Message}";
+            TryAudit("database.import", "failed", dialog.FileName);
         }
     }
 
@@ -388,11 +395,13 @@ public partial class MainWindow : Window
             var status = _signatureDatabase.RestoreBackup();
             _scanner.ReloadSignatures();
             SignatureDatabaseStatus.Text = $"{status.Message} Загружено в сканер: {_scanner.SignatureCount}.";
+            TryAudit("database.restore", "completed", $"signatures={status.SignatureCount}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
                                    ArgumentException or System.Security.SecurityException or InvalidDataException)
         {
             SignatureDatabaseStatus.Text = $"Откат не выполнен: {ex.Message}";
+            TryAudit("database.restore", "failed", ex.GetType().Name);
         }
     }
 
@@ -471,11 +480,13 @@ public partial class MainWindow : Window
             var path = _auditReport.Save(dialog.FileName, _lastDefenderStatus, _lastPersistenceSnapshot,
                 _lastEventSnapshot, _persistenceFindingRows.ToArray());
             WindowsEventsStatus.Text = $"Отчёт сохранён: {path}";
+            TryAudit("report.windows.export", "completed", path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
                                    System.Security.SecurityException)
         {
             WindowsEventsStatus.Text = $"Не удалось сохранить отчёт: {ex.Message}";
+            TryAudit("report.windows.export", "failed", dialog.FileName);
         }
     }
 
@@ -669,6 +680,20 @@ public partial class MainWindow : Window
     }
 
 
+    private void TryAudit(string action, string outcome, string? target = null)
+    {
+        try
+        {
+            _actionAudit.Append(action, outcome, target);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
+                                   ArgumentException or System.Security.SecurityException)
+        {
+            // Audit failure must never turn a completed security operation into a reported failure.
+            ActionAuditStatus.Text = $"ВНИМАНИЕ: действие выполнено, но запись аудита не сохранена: {ex.Message}";
+        }
+    }
+
     private void RefreshActionAudit_Click(object sender, RoutedEventArgs e)
     {
         AuditRefreshButton.IsEnabled = false;
@@ -789,6 +814,7 @@ public partial class MainWindow : Window
             return;
         var result = _cleanup.DeleteSelected(selected);
         CleanupStatus.Text = $"Удалено: {result.Deleted}; пропущено: {result.Skipped}.";
+        TryAudit("cleanup.temp.delete", "completed", $"deleted={result.Deleted}; skipped={result.Skipped}; selected={selected.Length}");
         PreviewCleanup_Click(this, new RoutedEventArgs());
     }
 
@@ -816,6 +842,7 @@ public partial class MainWindow : Window
             { skipped++; }
         }
         FileAnalysisStatus.Text = $"Перемещено в Корзину: {moved}; пропущено: {skipped}.";
+        TryAudit("files.recycle", "completed", $"moved={moved}; skipped={skipped}; selected={selected.Length}");
         _fileRows.Clear();
     }
 

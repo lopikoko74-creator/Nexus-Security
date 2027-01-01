@@ -31,6 +31,8 @@ public sealed class SecurityActionAuditLog
             throw new ArgumentException("Поля записи журнала превышают допустимую длину.");
         lock (_gate)
         {
+            WithCrossProcessLock(() =>
+            {
             var entries = ReadAndVerify();
             if (entries.Count >= MaxEntries) throw new IOException("Журнал аудита достиг лимита записей.");
             var previous = entries.Count == 0 ? new string('0', 64) : entries[^1].Hash;
@@ -44,12 +46,32 @@ public sealed class SecurityActionAuditLog
             using var stream = new FileStream(_path, FileMode.Append, FileAccess.Write, FileShare.Read, 4096, FileOptions.WriteThrough);
             stream.Write(bytes);
             stream.Flush(true);
+            return true;
+            });
         }
     }
 
     public IReadOnlyList<AuditEntry> ReadAll()
     {
-        lock (_gate) return ReadAndVerify().ToArray();
+        lock (_gate) return WithCrossProcessLock(() => (IReadOnlyList<AuditEntry>)ReadAndVerify().ToArray());
+    }
+
+    private T WithCrossProcessLock<T>(Func<T> action)
+    {
+        var pathHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(_path))).Substring(0, 24);
+        using var mutex = new Mutex(false, $"Local\\NEXUS-AUDIT-{pathHash}");
+        var acquired = false;
+        try
+        {
+            try { acquired = mutex.WaitOne(TimeSpan.FromSeconds(15)); }
+            catch (AbandonedMutexException) { acquired = true; }
+            if (!acquired) throw new IOException("Не удалось получить блокировку общего журнала аудита за 15 секунд.");
+            return action();
+        }
+        finally
+        {
+            if (acquired) mutex.ReleaseMutex();
+        }
     }
 
     private List<AuditEntry> ReadAndVerify()

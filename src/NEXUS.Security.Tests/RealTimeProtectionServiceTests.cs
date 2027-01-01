@@ -79,6 +79,45 @@ public sealed class RealTimeProtectionServiceTests
         }
     }
 
+    [Fact]
+    public async Task ReconciliationFindsRecentFileCreatedBeforeWatcherStarts()
+    {
+        var root = CreateRoot();
+        try
+        {
+            var sample = Path.Combine(root, "missed-before-start-eicar.txt");
+            await File.WriteAllTextAsync(sample,
+                "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*");
+
+            using var service = new RealTimeProtectionService(
+                new NexusAvScanner(), TimeSpan.FromMilliseconds(150));
+            var detected = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            service.FindingDetected += finding =>
+            {
+                if (finding.Category.Contains("EICAR", StringComparison.OrdinalIgnoreCase))
+                    detected.TrySetResult(finding.Path);
+            };
+
+            service.Start(root);
+            var foundPath = await detected.Task.WaitAsync(TimeSpan.FromSeconds(12));
+            Assert.Equal(sample, foundPath);
+            Assert.True(service.ReconciledFiles >= 1);
+        }
+        finally
+        {
+            DeleteRoot(root);
+        }
+    }
+
+    [Fact]
+    public void RejectsUnreasonableReconciliationIntervals()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new RealTimeProtectionService(new NexusAvScanner(), TimeSpan.FromMilliseconds(10)));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new RealTimeProtectionService(new NexusAvScanner(), TimeSpan.FromDays(2)));
+    }
+
     private static string CreateRoot()
     {
         var root = Path.Combine(Path.GetTempPath(), "NEXUS-Realtime-" + Guid.NewGuid().ToString("N"));

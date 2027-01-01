@@ -280,13 +280,13 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ToggleRealtimeProtection_Click(object sender, RoutedEventArgs e)
+    private async void ToggleRealtimeProtection_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             if (_realTimeProtection.IsRunning)
             {
-                _realTimeProtection.StopAsync().GetAwaiter().GetResult();
+                await _realTimeProtection.StopAsync();
                 RealtimeToggleButton.Content = "Включить наблюдение";
                 RealtimePathBox.IsEnabled = true;
             }
@@ -322,7 +322,7 @@ public partial class MainWindow : Window
     private void UpdateRealtimeStatus()
     {
         RealtimeStatus.Text = _realTimeProtection.IsRunning
-            ? $"Наблюдение активно. Очередь: до {RealTimeProtectionService.QueueCapacity} файлов; пропущено событий: {_realTimeProtection.DroppedEvents}; ошибок наблюдателя: {_realTimeProtection.WatcherErrors}."
+            ? $"Наблюдение активно. Очередь: до {RealTimeProtectionService.QueueCapacity}; пропущено событий: {_realTimeProtection.DroppedEvents}; ошибок наблюдателя: {_realTimeProtection.WatcherErrors}; ошибок сверки: {_realTimeProtection.ReconciliationErrors}; сверено кандидатов: {_realTimeProtection.ReconciledFiles}."
             : "Наблюдение выключено.";
     }
 

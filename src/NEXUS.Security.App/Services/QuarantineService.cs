@@ -100,7 +100,17 @@ public sealed class QuarantineService
                 DateTimeOffset.UtcNow, storedName);
             WriteManifestAtomically(entry, manifestPath);
 
-            _journal.Append(id, "quarantine", "prepared", source);
+            try
+            {
+                _journal.Append(id, "quarantine", "prepared", source);
+            }
+            catch
+            {
+                TryDelete(manifestPath);
+                TryDelete(payloadPath);
+                throw;
+            }
+
             try
             {
                 File.Delete(source);

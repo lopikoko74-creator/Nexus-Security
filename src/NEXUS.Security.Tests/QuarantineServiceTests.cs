@@ -101,6 +101,7 @@ public sealed class QuarantineServiceTests
             var service = new QuarantineService(vault);
             Assert.Throws<InvalidDataException>(() => service.Quarantine(source));
             Assert.Equal("must-remain", File.ReadAllText(source));
+            Assert.Empty(service.GetEntries());
         }
         finally { Directory.Delete(root, true); }
     }

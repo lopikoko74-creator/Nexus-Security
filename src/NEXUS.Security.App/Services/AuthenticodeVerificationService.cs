@@ -22,9 +22,11 @@ public sealed class AuthenticodeVerificationService
         var fileInfo = new WinTrustFileInfo(fullPath);
         var filePtr = Marshal.AllocHGlobal(Marshal.SizeOf<WinTrustFileInfo>());
         var dataPtr = Marshal.AllocHGlobal(Marshal.SizeOf<WinTrustData>());
+        var fileInfoMarshaled = false;
         try
         {
             Marshal.StructureToPtr(fileInfo, filePtr, false);
+            fileInfoMarshaled = true;
             var data = new WinTrustData { StructSize = (uint)Marshal.SizeOf<WinTrustData>(), UiChoice = UiChoiceNone, UnionChoice = UnionChoiceFile, FileInfo = filePtr,
                 StateAction = StateActionVerify, ProviderFlags = ProviderFlagSafer | ProviderFlagRevocationCheckNone };
             Marshal.StructureToPtr(data, dataPtr, false);
@@ -46,6 +48,7 @@ public sealed class AuthenticodeVerificationService
             }
             catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or SEHException) { }
             Marshal.FreeHGlobal(dataPtr);
+            if (fileInfoMarshaled) Marshal.DestroyStructure<WinTrustFileInfo>(filePtr);
             Marshal.FreeHGlobal(filePtr);
         }
     }

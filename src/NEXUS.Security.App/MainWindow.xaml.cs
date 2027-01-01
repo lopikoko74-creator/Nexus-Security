@@ -27,6 +27,8 @@ public partial class MainWindow : Window
     private readonly PeInspectionService _peInspector = new();
     private readonly WindowsDefenderService _defender = new();
     private readonly WindowsPersistenceInventoryService _persistenceInventory = new();
+    private readonly WindowsEventLogAuditService _eventLogAudit = new();
+    private readonly ObservableCollection<WindowsEventEntry> _eventRows = new();
     private readonly ObservableCollection<ScheduledTaskEntry> _taskRows = new();
     private readonly ObservableCollection<WindowsServiceEntry> _serviceRows = new();
     private readonly ObservableCollection<WindowsDriverEntry> _driverRows = new();
@@ -69,6 +71,7 @@ public partial class MainWindow : Window
         ScheduledTasksGrid.ItemsSource = _taskRows;
         ServicesGrid.ItemsSource = _serviceRows;
         DriversGrid.ItemsSource = _driverRows;
+        WindowsEventsGrid.ItemsSource = _eventRows;
         ScanPathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
         RealtimePathBox.Text = Directory.Exists(downloads) ? downloads : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -430,6 +433,30 @@ public partial class MainWindow : Window
     }
 
 
+
+
+    private async void RefreshWindowsEvents_Click(object sender, RoutedEventArgs e)
+    {
+        WindowsEventsRefreshButton.IsEnabled = false;
+        WindowsEventsStatus.Text = "Чтение журналов System, Application и доступных событий Security за 7 дней…";
+        _eventRows.Clear();
+        try
+        {
+            var snapshot = await _eventLogAudit.CaptureAsync();
+            foreach (var item in snapshot.Events) _eventRows.Add(item);
+            WindowsEventsStatus.Text = $"Событий: {_eventRows.Count} · Период: {snapshot.LookbackDays} дней · Снимок: {snapshot.CapturedAtUtc.ToLocalTime():g}";
+            WindowsEventsWarnings.Text = snapshot.Warnings.Count == 0
+                ? "Только чтение. События не изменяются и не отправляются в сеть."
+                : string.Join(Environment.NewLine, snapshot.Warnings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or
+                                   System.ComponentModel.Win32Exception or System.Text.Json.JsonException or
+                                   PlatformNotSupportedException or OperationCanceledException)
+        {
+            WindowsEventsStatus.Text = $"Чтение журналов не завершено: {ex.Message}";
+        }
+        finally { WindowsEventsRefreshButton.IsEnabled = true; }
+    }
 
     private async void RefreshPersistenceInventory_Click(object sender, RoutedEventArgs e)
     {

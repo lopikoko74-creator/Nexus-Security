@@ -132,6 +132,31 @@
             </TabItem>
 
 
+
+            <TabItem Header="Журналы Windows">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Аудит событий Windows" FontSize="19" FontWeight="SemiBold"/>
+                        <TextBlock Text="За последние 7 дней: предупреждения, ошибки и критические события System/Application, а также доступные события Security о неудачных входах, очистке журнала и установке служб. Чтение только локальное; доступ к Security зависит от прав Windows." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="WindowsEventsRefreshButton" Content="Прочитать журналы" Click="RefreshWindowsEvents_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,8" BorderThickness="0"/>
+                            <TextBlock x:Name="WindowsEventsStatus" Text="Аудит не запускался." Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="WindowsEventsWarnings" Text="" Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <DataGrid x:Name="WindowsEventsGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Время" Binding="{Binding TimeCreated, StringFormat=g}" Width="150"/>
+                            <DataGridTextColumn Header="Журнал" Binding="{Binding LogName}" Width="100"/>
+                            <DataGridTextColumn Header="ID" Binding="{Binding EventId}" Width="70"/>
+                            <DataGridTextColumn Header="Уровень" Binding="{Binding Level}" Width="100"/>
+                            <DataGridTextColumn Header="Источник" Binding="{Binding Provider}" Width="1.5*"/>
+                            <DataGridTextColumn Header="Пользователь" Binding="{Binding UserId}" Width="1.2*"/>
+                            <DataGridTextColumn Header="Сообщение" Binding="{Binding Message}" Width="4*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
             <TabItem Header="Службы и задачи">
                 <DockPanel Margin="12">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">

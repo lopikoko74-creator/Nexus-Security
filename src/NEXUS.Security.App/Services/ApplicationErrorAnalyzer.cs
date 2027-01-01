@@ -106,7 +106,6 @@ public sealed class ApplicationErrorAnalyzer
         {
             builder.AppendLine($"Причина #{level}: {current.GetType().FullName}");
             builder.AppendLine($"Сообщение: {current.Message}");
-            builder.AppendLine($"HRESULT: 0x{current.HResult:X8}");
             if (!string.IsNullOrWhiteSpace(current.StackTrace))
                 builder.AppendLine($"Стек вызовов:{Environment.NewLine}{current.StackTrace}");
             builder.AppendLine();

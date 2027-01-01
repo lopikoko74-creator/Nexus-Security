@@ -104,43 +104,72 @@ public partial class MainWindow : Window
     }
 
 
-    // Shared local-only search across the public fields of an already loaded result row.
-    // The source collections remain unchanged; clearing the query restores every row.
-    private static void ApplyGridSearch(System.Windows.Controls.DataGrid grid, string query)
+    // Search and category filters operate on the existing local collection view only.
+    private static void ApplyGridSearch(System.Windows.Controls.DataGrid grid, string query, string field, string selected)
     {
         var view = System.Windows.Data.CollectionViewSource.GetDefaultView(grid.ItemsSource);
         if (view is null) return;
         var normalized = query.Trim();
-        if (normalized.Length == 0)
-        {
-            view.Filter = null;
-            view.Refresh();
-            return;
-        }
-
-        view.Filter = item =>
-        {
-            if (item is null) return false;
-            foreach (var property in item.GetType().GetProperties(
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public))
-            {
-                if (property.GetIndexParameters().Length != 0) continue;
-                try
-                {
-                    var value = property.GetValue(item);
-                    if (value is not null &&
-                        value.ToString()?.Contains(normalized, StringComparison.OrdinalIgnoreCase) == true)
-                        return true;
-                }
-                catch (Exception)
-                {
-                    // A broken optional getter must not make the entire results grid unusable.
-                }
-            }
-            return false;
-        };
+        view.Filter = item => item is not null && MatchesGridSearch(item, normalized) &&
+            MatchesGridCategory(item, field, selected.Trim());
         view.Refresh();
     }
+
+    private static bool MatchesGridSearch(object item, string query)
+    {
+        if (query.Length == 0) return true;
+        foreach (var property in item.GetType().GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public))
+        {
+            if (property.GetIndexParameters().Length != 0) continue;
+            try
+            {
+                var value = property.GetValue(item);
+                if (value is not null && value.ToString()?.Contains(query, StringComparison.OrdinalIgnoreCase) == true) return true;
+            }
+            catch (Exception) { /* Ignore an optional getter failure; other fields remain searchable. */ }
+        }
+        return false;
+    }
+
+    private static bool MatchesGridCategory(object item, string field, string selected)
+    {
+        if (string.IsNullOrWhiteSpace(selected) || selected.StartsWith("Все ", StringComparison.OrdinalIgnoreCase) ||
+            selected.StartsWith("Любой ", StringComparison.OrdinalIgnoreCase)) return true;
+        try
+        {
+            var value = item.GetType().GetProperty(field)?.GetValue(item);
+            if (field == "IsTrusted" && value is bool trusted)
+                return selected.StartsWith("Доверенные", StringComparison.Ordinal) ? trusted : !trusted;
+            if (field == "SizeBytes" && value is long size)
+                return selected switch
+                {
+                    "До 1 МиБ" => size < 1024L * 1024,
+                    "1–100 МиБ" => size >= 1024L * 1024 && size <= 100L * 1024 * 1024,
+                    "Более 100 МиБ" => size > 100L * 1024 * 1024,
+                    _ => true
+                };
+            var text = value?.ToString() ?? string.Empty;
+            if (field == "Level")
+            {
+                if (selected == "Критические / ошибки")
+                    return text.Contains("Critical", StringComparison.OrdinalIgnoreCase) || text.Contains("Крит", StringComparison.OrdinalIgnoreCase) ||
+                           text.Contains("Error", StringComparison.OrdinalIgnoreCase) || text.Contains("Ошибка", StringComparison.OrdinalIgnoreCase);
+                if (selected == "Предупреждения")
+                    return text.Contains("Warning", StringComparison.OrdinalIgnoreCase) || text.Contains("Предупреж", StringComparison.OrdinalIgnoreCase);
+            }
+            if (field == "Architecture") return text.Contains(selected, StringComparison.OrdinalIgnoreCase);
+            if (field == "Outcome")
+            {
+                var failed = text.Contains("failed", StringComparison.OrdinalIgnoreCase) || text.Contains("error", StringComparison.OrdinalIgnoreCase);
+                return selected == "Ошибки" ? failed : !failed;
+            }
+        }
+        catch (Exception) { return false; }
+        return true;
+    }
+
+    private static string SelectedFilter(System.Windows.Controls.ComboBox combo) =>
+        combo.SelectedItem is System.Windows.Controls.ComboBoxItem item ? item.Content?.ToString() ?? string.Empty : string.Empty;
 
     private void ClearGridSearch_Click(object sender, RoutedEventArgs e)
     {
@@ -148,20 +177,59 @@ public partial class MainWindow : Window
         if (FindName(name) is System.Windows.Controls.TextBox box) box.Clear();
     }
 
+    private void ExportFilteredGrid_Click(System.Windows.Controls.DataGrid grid, System.Windows.Controls.TextBlock status,
+        string title, string prefix)
+    {
+        var view = System.Windows.Data.CollectionViewSource.GetDefaultView(grid.ItemsSource);
+        var rows = view?.Cast<object>().ToArray() ?? Array.Empty<object>();
+        if (rows.Length == 0) { status.Text = "Нет строк для экспорта с текущими фильтрами."; return; }
+        var dialog = new SaveFileDialog { Title = title, Filter = "JSON (*.json)|*.json", DefaultExt = ".json",
+            AddExtension = true, FileName = $"{prefix}-{DateTime.Now:yyyyMMdd-HHmmss}.json", OverwritePrompt = true };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(rows, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(dialog.FileName, json, new System.Text.UTF8Encoding(false));
+            status.Text = $"Экспортировано строк: {rows.Length} (с учётом текущих фильтров).";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                   System.Security.SecurityException or System.Text.Json.JsonException)
+        {
+            App.ErrorAnalyzer.Record(ex, "Экспорт отфильтрованных результатов");
+            status.Text = $"Экспорт не выполнен: {ex.Message}";
+        }
+    }
+
     private void PeSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
-        ApplyGridSearch(PeGrid, PeSearchBox.Text);
+        ApplyGridSearch(PeGrid, PeSearchBox.Text, "Architecture", SelectedFilter(PeArchitectureFilter));
+    private void PeArchitectureFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+        ApplyGridSearch(PeGrid, PeSearchBox.Text, "Architecture", SelectedFilter(PeArchitectureFilter));
 
     private void WindowsEventsSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
-        ApplyGridSearch(WindowsEventsGrid, WindowsEventsSearchBox.Text);
+        ApplyGridSearch(WindowsEventsGrid, WindowsEventsSearchBox.Text, "Level", SelectedFilter(WindowsEventsLevelFilter));
+    private void WindowsEventsLevelFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+        ApplyGridSearch(WindowsEventsGrid, WindowsEventsSearchBox.Text, "Level", SelectedFilter(WindowsEventsLevelFilter));
 
     private void SignatureSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
-        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text);
+        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter));
+    private void SignatureTrustFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter));
 
     private void QuarantineSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
-        ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text);
+        ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text, "SizeBytes", SelectedFilter(QuarantineSizeFilter));
+    private void QuarantineSizeFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+        ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text, "SizeBytes", SelectedFilter(QuarantineSizeFilter));
 
     private void ActionAuditSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
-        ApplyGridSearch(ActionAuditGrid, ActionAuditSearchBox.Text);
+        ApplyGridSearch(ActionAuditGrid, ActionAuditSearchBox.Text, "Outcome", SelectedFilter(ActionAuditOutcomeFilter));
+    private void ActionAuditOutcomeFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+        ApplyGridSearch(ActionAuditGrid, ActionAuditSearchBox.Text, "Outcome", SelectedFilter(ActionAuditOutcomeFilter));
+
+    private void PeGrid_Export_Click(object sender, RoutedEventArgs e) => ExportFilteredGrid_Click(PeGrid, PeStatus, "Экспорт результатов PE-анализа", "NEXUS-PE");
+    private void WindowsEventsGrid_Export_Click(object sender, RoutedEventArgs e) => ExportFilteredGrid_Click(WindowsEventsGrid, WindowsEventsStatus, "Экспорт событий Windows", "NEXUS-Windows-Events");
+    private void SignatureGrid_Export_Click(object sender, RoutedEventArgs e) => ExportFilteredGrid_Click(SignatureGrid, SignatureStatus, "Экспорт Authenticode", "NEXUS-Authenticode");
+    private void QuarantineGrid_Export_Click(object sender, RoutedEventArgs e) => ExportFilteredGrid_Click(QuarantineGrid, QuarantineStatus, "Экспорт карантина", "NEXUS-Quarantine");
+    private void ActionAuditGrid_Export_Click(object sender, RoutedEventArgs e) => ExportFilteredGrid_Click(ActionAuditGrid, ActionAuditStatus, "Экспорт журнала действий", "NEXUS-Actions");
 
     private void NavigateToTab_Click(object sender, RoutedEventArgs e)
     {

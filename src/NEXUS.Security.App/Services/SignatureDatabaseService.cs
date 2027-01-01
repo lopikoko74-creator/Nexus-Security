@@ -86,6 +86,7 @@ public sealed class SignatureDatabaseService
         {
             try { rsa.ImportFromPem(pinnedPublicKeyPem); }
             catch (CryptographicException ex) { throw new InvalidDataException("Закреплённый публичный ключ некорректен.", ex); }
+            if (rsa.KeySize < 2048) throw new InvalidDataException("Размер RSA-ключа должен быть не менее 2048 бит.");
             if (!rsa.VerifyData(payload, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pss))
                 throw new CryptographicException("Подпись пакета не прошла проверку. Установка отменена.");
         }
@@ -125,6 +126,8 @@ public sealed class SignatureDatabaseService
         var source = Path.GetFullPath(sourcePath);
         if (!File.Exists(source)) throw new FileNotFoundException("Файл базы сигнатур не найден.", source);
         var manualDocument = ReadAndValidate(source);
+        if (File.Exists(DatabasePath) && ReadAndValidate(DatabasePath).DatabaseVersion > 0)
+            throw new InvalidDataException("Неподписанный ручной импорт не может заменить установленную подписанную базу.");
         if (manualDocument.DatabaseVersion != 0)
             throw new InvalidDataException("Ручной импорт не может назначать версию доверенного подписанного обновления.");
 
@@ -159,6 +162,9 @@ public sealed class SignatureDatabaseService
         if (!File.Exists(BackupPath))
             throw new FileNotFoundException("Резервная копия базы не найдена.", BackupPath);
         var backup = ReadAndValidate(BackupPath);
+        var currentVersion = File.Exists(DatabasePath) ? ReadAndValidate(DatabasePath).DatabaseVersion : 0;
+        if (currentVersion > backup.DatabaseVersion)
+            throw new InvalidDataException($"Откат базы с версии {currentVersion} до {backup.DatabaseVersion} запрещён.");
         Directory.CreateDirectory(_directory);
         var temp = Path.Combine(_directory, $".restore-{Guid.NewGuid():N}.tmp");
         try

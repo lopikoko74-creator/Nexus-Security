@@ -145,6 +145,26 @@ public sealed class SignatureDatabaseServiceTests
         finally { DeleteRoot(root); }
     }
 
+    [Fact]
+    public void ManualImportAndBackupRestore_CannotDowngradeSignedDatabase()
+    {
+        var root = CreateRoot();
+        using var rsa = RSA.Create(2048);
+        try
+        {
+            var service = new SignatureDatabaseService(Path.Combine(root, "store"));
+            var payload = Encoding.UTF8.GetBytes($"""{"schemaVersion":1,"databaseVersion":5,"sha256":{"{{new string('1',64)}}":"Signed"}}""");
+            var signature = rsa.SignData(payload, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+            var package = Path.Combine(root, "v5.nxsp");
+            File.WriteAllText(package, JsonSerializer.Serialize(new { schemaVersion = 1, keyId = "key", payloadBase64 = Convert.ToBase64String(payload), signatureBase64 = Convert.ToBase64String(signature) }));
+            service.InstallSignedPackage(package, rsa.ExportSubjectPublicKeyInfoPem(), "key");
+            var unsigned = WriteDatabase(root, new string('2',64), "Unsigned");
+            Assert.Throws<InvalidDataException>(() => service.InstallFromFile(unsigned));
+            Assert.Contains(new string('1',64), service.LoadSignatures().Keys);
+        }
+        finally { DeleteRoot(root); }
+    }
+
     private static string WriteDatabase(string root, string hash, string label)
     {
         var path = Path.Combine(root, Guid.NewGuid().ToString("N") + ".json");

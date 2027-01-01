@@ -82,6 +82,42 @@ public sealed class QuarantineServiceTests
         finally { Directory.Delete(root, true); }
     }
 
+    [Fact]
+    public void GetEntries_IgnoresManifestWithNullHashAndInvalidMetadata()
+    {
+        var root = CreateTempDirectory();
+        var vault = Path.Combine(root, "vault");
+        Directory.CreateDirectory(vault);
+        var id = Guid.NewGuid();
+        File.WriteAllText(Path.Combine(vault, id.ToString("N") + ".json"),
+            $"""{"Id":"{{id}}","OriginalPath":"","Sha256":null,"SizeBytes":-1,"QuarantinedAtUtc":"0001-01-01T00:00:00+00:00","StoredFileName":"wrong.bin"}""");
+        try
+        {
+            var service = new QuarantineService(vault);
+            Assert.Empty(service.GetEntries());
+            Assert.Throws<InvalidDataException>(() => service.Restore(id));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void GetEntries_IgnoresPayloadWithUnexpectedLength()
+    {
+        var root = CreateTempDirectory();
+        var source = Path.Combine(root, "source.bin");
+        var vault = Path.Combine(root, "vault");
+        File.WriteAllText(source, "original");
+        try
+        {
+            var service = new QuarantineService(vault);
+            var entry = service.Quarantine(source);
+            File.AppendAllText(Path.Combine(vault, entry.StoredFileName), "tampered");
+            Assert.Empty(service.GetEntries());
+            Assert.Throws<InvalidDataException>(() => service.Restore(entry.Id));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     private static string CreateTempDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), "NEXUS-Quarantine-Test-" + Guid.NewGuid().ToString("N"));

@@ -125,7 +125,7 @@ public sealed class WindowsDefenderService
             return platformRoots
                 .Where(Directory.Exists)
                 .SelectMany(root => Directory.EnumerateDirectories(root)
-                    .OrderByDescending(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+                    .OrderByDescending(x => Path.GetFileName(x), StringComparer.OrdinalIgnoreCase)
                     .Select(folder => Path.Combine(folder, "MpCmdRun.exe")))
                 .FirstOrDefault(File.Exists);
         }

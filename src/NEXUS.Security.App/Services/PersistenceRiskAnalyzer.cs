@@ -79,7 +79,7 @@ public sealed class PersistenceRiskAnalyzer
         ICollection<PersistenceFinding> findings, string source, string name, string command)
     {
         var lower = command.ToLowerInvariant();
-        if (!UserWritableMarkers.Any(lower.Contains)) return;
+        if (!UserWritableMarkers.Any(marker => lower.Contains(marker, StringComparison.Ordinal))) return;
         findings.Add(new(source, name, "Требует проверки",
             "Команда или образ расположен в пользовательском/временно доступном каталоге. Проверь владельца, подпись и происхождение файла.",
             command));

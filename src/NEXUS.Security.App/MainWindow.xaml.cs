@@ -105,13 +105,15 @@ public partial class MainWindow : Window
 
 
     // Search and category filters operate on the existing local collection view only.
-    private static void ApplyGridSearch(System.Windows.Controls.DataGrid grid, string query, string field, string selected)
+    private static void ApplyGridSearch(System.Windows.Controls.DataGrid grid, string query, string field, string selected,
+        string secondaryField = "", string secondarySelected = "")
     {
         var view = System.Windows.Data.CollectionViewSource.GetDefaultView(grid.ItemsSource);
         if (view is null) return;
         var normalized = query.Trim();
         view.Filter = item => item is not null && MatchesGridSearch(item, normalized) &&
-            MatchesGridCategory(item, field, selected.Trim());
+            MatchesGridCategory(item, field, selected.Trim()) &&
+            MatchesGridCategory(item, secondaryField, secondarySelected.Trim());
         view.Refresh();
     }
 
@@ -158,6 +160,44 @@ public partial class MainWindow : Window
                     return text.Contains("Warning", StringComparison.OrdinalIgnoreCase) || text.Contains("Предупреж", StringComparison.OrdinalIgnoreCase);
             }
             if (field == "Architecture") return text.Contains(selected, StringComparison.OrdinalIgnoreCase);
+            if (field == "LogName") return string.Equals(text, selected, StringComparison.OrdinalIgnoreCase);
+            if (field == "HasCertificate")
+            {
+                var hasCertificate = !string.IsNullOrWhiteSpace(item.GetType().GetProperty("Thumbprint")?.GetValue(item)?.ToString());
+                return selected == "С сертификатом" ? hasCertificate : !hasCertificate;
+            }
+            if (field == "QuarantineAge" && value is DateTimeOffset quarantinedAt)
+            {
+                var age = DateTimeOffset.UtcNow - quarantinedAt;
+                return selected switch
+                {
+                    "Последние 24 часа" => age >= TimeSpan.Zero && age <= TimeSpan.FromHours(24),
+                    "Последние 7 дней" => age >= TimeSpan.Zero && age <= TimeSpan.FromDays(7),
+                    "Последние 30 дней" => age >= TimeSpan.Zero && age <= TimeSpan.FromDays(30),
+                    _ => true
+                };
+            }
+            if (field == "ActionCategory")
+            {
+                return selected switch
+                {
+                    "Карантин" => text.Equals("quarantine", StringComparison.OrdinalIgnoreCase) ||
+                                  text.Equals("restore", StringComparison.OrdinalIgnoreCase) ||
+                                  text.Equals("permanent-delete", StringComparison.OrdinalIgnoreCase),
+                    "AV / Defender" => text.StartsWith("av.", StringComparison.OrdinalIgnoreCase) ||
+                                       text.StartsWith("defender.", StringComparison.OrdinalIgnoreCase),
+                    "Authenticode" => text.StartsWith("authenticode.", StringComparison.OrdinalIgnoreCase),
+                    "PE-анализ" => text.StartsWith("pe.", StringComparison.OrdinalIgnoreCase),
+                    "Инвентаризация Windows" => text.StartsWith("inventory.", StringComparison.OrdinalIgnoreCase) ||
+                                                text.StartsWith("report.windows.", StringComparison.OrdinalIgnoreCase),
+                    "База сигнатур" => text.StartsWith("database.", StringComparison.OrdinalIgnoreCase),
+                    "Обслуживание" => text.StartsWith("applications.", StringComparison.OrdinalIgnoreCase) ||
+                                      text.StartsWith("realtime.", StringComparison.OrdinalIgnoreCase) ||
+                                      text.StartsWith("cleanup.", StringComparison.OrdinalIgnoreCase) ||
+                                      text.StartsWith("files.", StringComparison.OrdinalIgnoreCase),
+                    _ => true
+                };
+            }
             if (field == "Outcome")
             {
                 var succeeded = text.Contains("completed", StringComparison.OrdinalIgnoreCase) ||
@@ -281,7 +321,8 @@ public partial class MainWindow : Window
             var selected = SelectedFilter(ActionAuditOutcomeFilter);
             var rows = verified.Where(entry =>
                 MatchesGridSearch(entry, ActionAuditSearchBox.Text.Trim()) &&
-                MatchesGridCategory(entry, "Outcome", selected)).Cast<object>().ToArray();
+                MatchesGridCategory(entry, "Outcome", selected) &&
+                MatchesGridCategory(entry, "ActionCategory", SelectedFilter(ActionAuditCategoryFilter))).Cast<object>().ToArray();
             ExportRowsToCsv(rows, ActionAuditStatus, "CSV проверенный журнал действий", "NEXUS-Actions");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
@@ -300,24 +341,32 @@ public partial class MainWindow : Window
         ApplyGridSearch(PeGrid, PeSearchBox.Text, "Architecture", SelectedFilter(PeArchitectureFilter));
 
     private void WindowsEventsSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
-        ApplyGridSearch(WindowsEventsGrid, WindowsEventsSearchBox.Text, "Level", SelectedFilter(WindowsEventsLevelFilter));
+        ApplyGridSearch(WindowsEventsGrid, WindowsEventsSearchBox.Text, "Level", SelectedFilter(WindowsEventsLevelFilter), "LogName", SelectedFilter(WindowsEventsLogFilter));
     private void WindowsEventsLevelFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
-        ApplyGridSearch(WindowsEventsGrid, WindowsEventsSearchBox.Text, "Level", SelectedFilter(WindowsEventsLevelFilter));
+        ApplyGridSearch(WindowsEventsGrid, WindowsEventsSearchBox.Text, "Level", SelectedFilter(WindowsEventsLevelFilter), "LogName", SelectedFilter(WindowsEventsLogFilter));
+    private void WindowsEventsLogFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+        ApplyGridSearch(WindowsEventsGrid, WindowsEventsSearchBox.Text, "Level", SelectedFilter(WindowsEventsLevelFilter), "LogName", SelectedFilter(WindowsEventsLogFilter));
 
     private void SignatureSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
-        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter));
+        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter), "HasCertificate", SelectedFilter(SignatureCertificateFilter));
     private void SignatureTrustFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
-        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter));
+        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter), "HasCertificate", SelectedFilter(SignatureCertificateFilter));
+    private void SignatureCertificateFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+        ApplyGridSearch(SignatureGrid, SignatureSearchBox.Text, "IsTrusted", SelectedFilter(SignatureTrustFilter), "HasCertificate", SelectedFilter(SignatureCertificateFilter));
 
     private void QuarantineSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
-        ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text, "SizeBytes", SelectedFilter(QuarantineSizeFilter));
+        ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text, "SizeBytes", SelectedFilter(QuarantineSizeFilter), "QuarantineAge", SelectedFilter(QuarantineAgeFilter));
     private void QuarantineSizeFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
-        ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text, "SizeBytes", SelectedFilter(QuarantineSizeFilter));
+        ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text, "SizeBytes", SelectedFilter(QuarantineSizeFilter), "QuarantineAge", SelectedFilter(QuarantineAgeFilter));
+    private void QuarantineAgeFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+        ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text, "SizeBytes", SelectedFilter(QuarantineSizeFilter), "QuarantineAge", SelectedFilter(QuarantineAgeFilter));
 
     private void ActionAuditSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
-        ApplyGridSearch(ActionAuditGrid, ActionAuditSearchBox.Text, "Outcome", SelectedFilter(ActionAuditOutcomeFilter));
+        ApplyGridSearch(ActionAuditGrid, ActionAuditSearchBox.Text, "Outcome", SelectedFilter(ActionAuditOutcomeFilter), "ActionCategory", SelectedFilter(ActionAuditCategoryFilter));
     private void ActionAuditOutcomeFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
-        ApplyGridSearch(ActionAuditGrid, ActionAuditSearchBox.Text, "Outcome", SelectedFilter(ActionAuditOutcomeFilter));
+        ApplyGridSearch(ActionAuditGrid, ActionAuditSearchBox.Text, "Outcome", SelectedFilter(ActionAuditOutcomeFilter), "ActionCategory", SelectedFilter(ActionAuditCategoryFilter));
+    private void ActionAuditCategoryFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+        ApplyGridSearch(ActionAuditGrid, ActionAuditSearchBox.Text, "Outcome", SelectedFilter(ActionAuditOutcomeFilter), "ActionCategory", SelectedFilter(ActionAuditCategoryFilter));
 
     private void PeGrid_Export_Click(object sender, RoutedEventArgs e) => ExportFilteredGrid_Click(PeGrid, PeStatus, "Экспорт результатов PE-анализа", "NEXUS-PE");
     private void WindowsEventsGrid_Export_Click(object sender, RoutedEventArgs e) => ExportFilteredGrid_Click(WindowsEventsGrid, WindowsEventsStatus, "Экспорт событий Windows", "NEXUS-Windows-Events");
@@ -332,7 +381,8 @@ public partial class MainWindow : Window
             var selected = SelectedFilter(ActionAuditOutcomeFilter);
             var rows = verified.Where(entry =>
                 MatchesGridSearch(entry, ActionAuditSearchBox.Text.Trim()) &&
-                MatchesGridCategory(entry, "Outcome", selected)).Cast<object>().ToArray();
+                MatchesGridCategory(entry, "Outcome", selected) &&
+                MatchesGridCategory(entry, "ActionCategory", SelectedFilter(ActionAuditCategoryFilter))).Cast<object>().ToArray();
             ExportRowsToJson(rows, ActionAuditStatus, "Экспорт проверенного журнала действий", "NEXUS-Actions");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or

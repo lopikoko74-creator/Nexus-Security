@@ -8,11 +8,12 @@
 
 ## Quarantine operation
 1. Reject missing files and reparse points.
-2. Reject files larger than 512 MiB.
-3. Calculate SHA-256, copy to a unique temporary file, and verify the copy.
-4. Hash the source again to detect changes during copying.
-5. Move the verified temporary copy into the vault and write its manifest atomically.
-6. Delete the original only after the verified copy and manifest exist. If deletion fails, remove the new vault artifacts on a best-effort basis and retain the original.
+2. Persist the unique recovery path in the transaction journal.
+3. Atomically rename the source to a unique holding name in the same directory, then re-check the moved object for reparse points.
+4. Reject files larger than 512 MiB; calculate SHA-256 and copy the staged file to a unique vault temporary file.
+5. Verify the copied payload and re-hash the staged source.
+6. Move the verified payload into the vault and write its manifest atomically.
+7. Delete only the staged source after the verified payload, manifest and prepared journal record exist. On failure before deletion, remove vault artifacts and restore the staged source when the original path is still free.
 
 ## Restore
 - Verify the stored payload against the recorded SHA-256 before restoring.
@@ -54,3 +55,9 @@ Permanent deletion is a separate explicit operation. The UI must ask for confirm
 - При аварийном завершении незакрытая последовательность фаз остаётся для ручного разбора. NEXUS не удаляет и не восстанавливает файлы автоматически: оператор сверяет журнал, манифест, payload и исходный/целевой файл.
 - Журнал не подписан криптографически и не защищает от администратора или процесса того же пользователя. При отключении питания после файлового изменения запись следующей фазы может не завершиться.
 - Тесты добавлены, но не запускались.
+
+## Обновление атомарного помещения — 2 января 2027 года
+- Исходный файл сначала переименовывается в уникальный holding-файл в том же каталоге; дальнейшее копирование и удаление выполняются по этому имени, а не по исходному пути.
+- Путь восстановления журналируется до переименования. Если операция прерывается до удаления holding-файла, код пытается вернуть его на исходное место, не перезаписывая новый файл, появившийся по исходному пути.
+- После удаления оригинала проверенный payload и манифест сохраняются даже при ошибке финализации журнала, чтобы данные можно было восстановить вручную.
+- Это снижает риск TOCTOU-подмены исходного пути, но не является гарантией против процесса с теми же правами или администратора.

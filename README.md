@@ -1,41 +1,45 @@
 # NEXUS Security
 
-NEXUS Security is a Windows desktop security and diagnostics application. Its first milestone is a read-only system inventory and a 30-second process/performance monitor. Later milestones add Windows Defender integration, startup and event-log investigation, safe application uninstall workflows, and conservative cleanup.
+NEXUS Security is a local-first Windows desktop application for system inventory, diagnostics, application management, cleanup review and the development of an independent local security scanner.
+
+## Current architecture
+
+- WPF / .NET 10, Windows x64.
+- Read-only process monitoring and local JSON reports.
+- Installed Win32 application inventory from Windows uninstall registry.
+- Read-only startup inventory for common Run keys and Startup folders.
+- System inventory: OS, architecture, processor and physical memory.
+- Metadata-only file analysis. The application does not read document contents.
+- Conservative temporary-file cleanup preview.
+- NEXUS AV first-generation scanner: SHA-256 hashing, local exact-hash signatures and conservative heuristics.
+
+## NEXUS AV limitations
+
+NEXUS AV is an early independent scanner, not a certified or complete antivirus. It does not provide kernel or real-time protection, behavioral sandboxing, full archive inspection, comprehensive miner detection or guaranteed Trojan detection. A clean result means only that no matching local signature or implemented heuristic was found. The local signature database is initially empty and must be populated from verified, legally usable threat intelligence. Do not disable Windows security protections based on this development build.
+
+NEXUS Security does not use Microsoft Defender as its scanning engine or as a required dependency.
 
 ## Safety model
 
-- Read-only diagnostics by default.
-- High CPU/RAM usage is not proof of malware.
-- No automatic deletion, registry cleaning, service disabling, or Defender exclusions.
-- Application removal must use the registered uninstaller and require explicit user confirmation.
+- Read-only inventory by default.
+- High CPU/RAM, an unknown name or missing signature are not proof of malware.
+- Application removal uses a registered uninstaller and requires explicit confirmation.
+- Leftover files are candidates only; they are not automatically deleted.
+- Cleanup is preview-first and limited to old temporary files.
+- User documents are not opened or uploaded.
 - Reports remain local unless the user explicitly exports them.
 
 ## Requirements
 
-- Windows 10/11 x64 (Windows 10 support status is reported; NEXUS does not replace OS security updates).
-- .NET 10 SDK.
-- Visual Studio 2026 or another .NET 10-compatible build environment with Windows Desktop workload.
+- Windows 10/11 x64 (Windows 10 support status is reported separately).
+- .NET 10 SDK and Windows Desktop workload.
 
 ## Build
 
-Open `src/NEXUS.Security.sln` on Windows and build the `NEXUS.Security.App` project:
+Open src/NEXUS.Security.sln on Windows or use the GitHub Actions workflow after the development batch is ready.
 
-```powershell
-dotnet restore .\src\NEXUS.Security.sln
-dotnet build .\src\NEXUS.Security.sln -c Release
-```
+## Status
 
-## Current status
+See docs/PROJECT_STATUS.md, docs/ARCHITECTURE_DECISIONS.md, docs/ROADMAP.md, docs/SPECIFICATION.md and SECURITY.md.
 
-Milestone 0: repository scaffold and safe monitoring MVP in progress.
-
-See [docs/SPECIFICATION.md](docs/SPECIFICATION.md) for the full specification, [docs/ROADMAP.md](docs/ROADMAP.md) for milestones, [SECURITY.md](SECURITY.md) for secure development rules, and the supporting [project status](docs/PROJECT_STATUS.md), [requirements](docs/REQUIREMENTS.md), and [threat model](docs/THREAT_MODEL.md).
-
-## Disclaimer
-
-NEXUS Security is not a certified antivirus product and does not guarantee detection of all threats. It complements, rather than replaces, Microsoft Defender and supported Windows security updates.
-
-
-## Диагностический отчёт
-
-После обновления процессов или 30-секундного наблюдения можно сохранить локальный JSON-отчёт. Он содержит снимки процессов, временные метки, показатели CPU/RAM и ограничения сбора данных. Отчёт не отправляется автоматически. Перед передачей третьим лицам проверьте пути к исполняемым файлам: они могут содержать имя учётной записи Windows.
+NEXUS Security is experimental software. It does not guarantee detection or removal of all threats and is not a substitute for supported OS security updates.

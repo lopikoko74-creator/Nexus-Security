@@ -11,7 +11,18 @@ namespace NEXUS.Security;
 public partial class MainWindow : Window
 {
     private readonly ProcessMonitor _monitor = new();
+    private readonly InstalledApplicationService _applications = new();
+    private readonly StartupInventoryService _startup = new();
+    private readonly SystemInventoryService _system = new();
+    private readonly FileInventoryService _fileInventory = new();
+    private readonly CleanupService _cleanup = new();
+    private readonly NexusAvScanner _scanner = new();
     private readonly ObservableCollection<ProcessSample> _rows = new();
+    private readonly ObservableCollection<InstalledApplication> _appRows = new();
+    private readonly ObservableCollection<StartupEntry> _startupRows = new();
+    private readonly ObservableCollection<FileCandidate> _cleanupRows = new();
+    private readonly ObservableCollection<FileCandidate> _fileRows = new();
+    private readonly ObservableCollection<SecurityFinding> _findingRows = new();
     private readonly List<ProcessSample[]> _monitorSnapshots = new();
     private ProcessSample[] _lastSamples = Array.Empty<ProcessSample>();
     private DateTimeOffset? _monitorStartedAt;
@@ -22,79 +33,26 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         ProcessGrid.ItemsSource = _rows;
+        AppsGrid.ItemsSource = _appRows;
+        StartupGrid.ItemsSource = _startupRows;
+        CleanupGrid.ItemsSource = _cleanupRows;
+        FilesGrid.ItemsSource = _fileRows;
+        FindingsGrid.ItemsSource = _findingRows;
+        ScanPathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        FilePathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        RefreshOverview();
         RefreshProcesses();
     }
 
-    private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)
+    private void RefreshOverview_Click(object sender, RoutedEventArgs e) => RefreshOverview();
+    private void RefreshOverview()
     {
-        DiagnosticsButton.IsEnabled = false;
-        try
-        {
-            using var process = Process.GetCurrentProcess();
-            var executablePath = Environment.ProcessPath;
-
-            var processLine = $"Процесс: запущен ({process.ProcessName}, PID {process.Id}).";
-            if (string.IsNullOrWhiteSpace(executablePath))
-            {
-                DiagnosticsResult.Text = processLine + Environment.NewLine
-                    + "EXE: Windows не вернула путь к исполняемому файлу."
-                    + Environment.NewLine
-                    + "Проверка файла: не выполнена.";
-                StatusText.Text = "Диагностика завершена: путь EXE недоступен.";
-                return;
-            }
-
-            var fileExists = File.Exists(executablePath);
-            var fileReadable = false;
-            string fileAccessResult;
-
-            if (!fileExists)
-            {
-                fileAccessResult = "Файл EXE: не найден по полученному пути.";
-            }
-            else
-            {
-                try
-                {
-                    using var stream = new FileStream(
-                        executablePath, FileMode.Open, FileAccess.Read,
-                        FileShare.ReadWrite | FileShare.Delete);
-                    fileReadable = stream.CanRead;
-                    fileAccessResult = fileReadable
-                        ? "Файл EXE: существует и доступен для чтения."
-                        : "Файл EXE: существует, но чтение недоступно.";
-                }
-                catch (UnauthorizedAccessException)
-                {
-                    fileAccessResult = "Файл EXE: доступ запрещён текущему пользователю.";
-                }
-                catch (IOException ex)
-                {
-                    fileAccessResult = $"Файл EXE: ошибка чтения ({ex.Message}).";
-                }
-            }
-
-            DiagnosticsResult.Text = processLine + Environment.NewLine
-                + $"Путь EXE: {executablePath}" + Environment.NewLine
-                + fileAccessResult + Environment.NewLine
-                + "Режим: только чтение; настройки и файлы не изменялись.";
-            StatusText.Text = fileExists && fileReadable
-                ? "Диагностика завершена: базовые проверки пройдены."
-                : "Диагностика завершена: обнаружена проблема с EXE.";
-        }
-        catch (Exception ex)
-        {
-            DiagnosticsResult.Text = $"Не удалось выполнить диагностику: {ex.GetType().Name}: {ex.Message}";
-            StatusText.Text = "Диагностика завершилась с ошибкой.";
-        }
-        finally
-        {
-            DiagnosticsButton.IsEnabled = true;
-        }
+        var info = _system.Capture();
+        SystemSummary.Text = $"{info.OperatingSystem} · {info.Architecture} · {info.Processor} · "
+            + $"{info.LogicalProcessors} логических CPU · RAM {info.TotalMemoryGb:F1} ГБ";
     }
 
-    private void RefreshButton_Click(object sender, RoutedEventArgs e) => RefreshProcesses();
-
+    private void RefreshProcesses_Click(object sender, RoutedEventArgs e) => RefreshProcesses();
     private void RefreshProcesses()
     {
         DisplaySamples(_monitor.Capture().ToArray());
@@ -105,8 +63,7 @@ public partial class MainWindow : Window
     {
         _lastSamples = samples;
         _rows.Clear();
-        foreach (var sample in samples)
-            _rows.Add(sample);
+        foreach (var sample in samples) _rows.Add(sample);
         ProcessCountValue.Text = samples.Length.ToString();
         CpuValue.Text = samples.Length == 0 ? "—" : $"{samples.Max(x => x.CpuPercent):F1}% max";
         StatusText.Text = $"Обновлено: {DateTime.Now:HH:mm:ss}";
@@ -114,19 +71,14 @@ public partial class MainWindow : Window
 
     private async void MonitorButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_monitorCancellation is not null)
-            return;
-
+        if (_monitorCancellation is not null) return;
         _monitorCancellation = new CancellationTokenSource();
         _monitorSnapshots.Clear();
         _monitorStartedAt = DateTimeOffset.UtcNow;
         _monitorFinishedAt = null;
         MonitorButton.IsEnabled = false;
-        RefreshButton.IsEnabled = false;
-        SaveReportButton.IsEnabled = false;
         MonitorValue.Text = "0 / 30 сек";
         StatusText.Text = "Идёт сбор показателей…";
-
         try
         {
             var token = _monitorCancellation.Token;
@@ -139,17 +91,16 @@ public partial class MainWindow : Window
                 MonitorValue.Text = $"{second} / 30 сек";
                 await Task.Delay(TimeSpan.FromSeconds(1), token);
             }
-
             _monitorFinishedAt = DateTimeOffset.UtcNow;
-            MonitorValue.Text = "Завершён";
-            StatusText.Text = $"Наблюдение завершено. Снимков: {_monitorSnapshots.Count}. Данные не доказывают заражение.";
+            MonitorValue.Text = "Завершено";
+            StatusText.Text = $"Наблюдение завершено. Снимков: {_monitorSnapshots.Count}.";
             SaveReportButton.IsEnabled = true;
         }
         catch (OperationCanceledException)
         {
             _monitorFinishedAt = DateTimeOffset.UtcNow;
-            MonitorValue.Text = "Остановлен";
-            StatusText.Text = "Мониторинг отменён. Можно сохранить частичный отчёт.";
+            MonitorValue.Text = "Остановлено";
+            StatusText.Text = "Мониторинг отменён.";
             SaveReportButton.IsEnabled = _monitorSnapshots.Count > 0;
         }
         finally
@@ -157,7 +108,6 @@ public partial class MainWindow : Window
             _monitorCancellation.Dispose();
             _monitorCancellation = null;
             MonitorButton.IsEnabled = true;
-            RefreshButton.IsEnabled = true;
         }
     }
 
@@ -171,32 +121,167 @@ public partial class MainWindow : Window
             AddExtension = true,
             FileName = $"NEXUS-Security-report-{DateTime.Now:yyyyMMdd-HHmmss}.json"
         };
-
-        if (dialog.ShowDialog(this) != true)
-            return;
-
+        if (dialog.ShowDialog(this) != true) return;
         try
         {
-            ReportService.Save(
-                dialog.FileName,
-                _monitorSnapshots,
-                _lastSamples,
-                _monitorStartedAt,
-                _monitorFinishedAt);
-
+            ReportService.Save(dialog.FileName, _monitorSnapshots, _lastSamples,
+                _monitorStartedAt, _monitorFinishedAt);
             StatusText.Text = $"Отчёт сохранён: {dialog.FileName}";
-            MessageBox.Show(
-                this,
-                "Отчёт сохранён. Перед отправкой проверьте его содержимое: пути к файлам могут содержать имя вашей учётной записи Windows.",
-                "NEXUS Security",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            MessageBox.Show(this, "Отчёт сохранён локально. Перед отправкой проверь пути к файлам.",
+                "NEXUS Security", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             StatusText.Text = "Не удалось сохранить отчёт.";
-            MessageBox.Show(this, $"Ошибка сохранения: {ex.Message}", "NEXUS Security",
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, ex.Message, "NEXUS Security", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void LoadApplications_Click(object sender, RoutedEventArgs e)
+    {
+        _appRows.Clear();
+        foreach (var app in _applications.GetInstalledApplications()) _appRows.Add(app);
+        AppsStatus.Text = $"Найдено программ: {_appRows.Count}.";
+    }
+
+    private async void UninstallSelected_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = _appRows.Where(x => x.IsSelected).ToArray();
+        if (selected.Length == 0)
+        {
+            MessageBox.Show(this, "Сначала отметь программы галочками.", "NEXUS Security");
+            return;
+        }
+        var names = string.Join(Environment.NewLine, selected.Select(x => "• " + x.DisplayName));
+        if (MessageBox.Show(this,
+                $"Будут по очереди запущены зарегистрированные EXE-деинсталляторы выбранных приложений. Остаточные файлы автоматически не удаляются.{Environment.NewLine}{Environment.NewLine}{names}{Environment.NewLine}{Environment.NewLine}Продолжить?",
+                "Подтверждение удаления", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+
+        var launched = 0; var skipped = 0;
+        foreach (var app in selected)
+        {
+            if (string.IsNullOrWhiteSpace(app.UninstallString)) { skipped++; continue; }
+            try
+            {
+                var parsed = ParseUninstallCommand(app.UninstallString);
+                if (parsed is null) { skipped++; continue; }
+                var start = new ProcessStartInfo(parsed.Value.FileName, parsed.Value.Arguments)
+                {
+                    UseShellExecute = true,
+                    WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System)
+                };
+                using var process = Process.Start(start);
+                if (process is not null)
+                {
+                    launched++;
+                    await process.WaitForExitAsync();
+                }
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or
+                                       UnauthorizedAccessException or IOException) { skipped++; }
+        }
+        AppsStatus.Text = $"Запущено деинсталляторов: {launched}; пропущено: {skipped}.";
+        MessageBox.Show(this, "Штатные деинсталляторы завершили работу или были запущены. Обнови список и проверь результат вручную.",
+            "NEXUS Security", MessageBoxButton.OK, MessageBoxImage.Information);
+        LoadApplications_Click(this, new RoutedEventArgs());
+    }
+
+    private static (string FileName, string Arguments)? ParseUninstallCommand(string command)
+    {
+        var value = Environment.ExpandEnvironmentVariables(command.Trim());
+        if (value.Length == 0) return null;
+        string executable;
+        string arguments;
+        if (value.StartsWith('"'))
+        {
+            var end = value.IndexOf('"', 1);
+            if (end <= 1) return null;
+            executable = value[1..end];
+            arguments = value[(end + 1)..].Trim();
+        }
+        else
+        {
+            var exeEnd = value.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+            if (exeEnd >= 0)
+            {
+                exeEnd += 4;
+                executable = value[..exeEnd].Trim();
+                arguments = value[exeEnd..].Trim();
+            }
+            else return null;
+        }
+        if (!Path.GetExtension(executable).Equals(".exe", StringComparison.OrdinalIgnoreCase)) return null;
+        if (Path.GetFileName(executable).Equals("msiexec.exe", StringComparison.OrdinalIgnoreCase))
+            arguments = System.Text.RegularExpressions.Regex.Replace(arguments, @"(?i)(^|\s)/I(?=\s*\{)", "$1/X");
+        return File.Exists(executable) || Path.GetFileName(executable).Equals("msiexec.exe", StringComparison.OrdinalIgnoreCase)
+            ? (executable, arguments) : null;
+    }
+
+    private void LoadStartup_Click(object sender, RoutedEventArgs e)
+    {
+        _startupRows.Clear();
+        foreach (var entry in _startup.GetEntries()) _startupRows.Add(entry);
+        StatusText.Text = $"Элементов автозагрузки: {_startupRows.Count}. Только просмотр.";
+    }
+
+    private async void ScanFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var path = ScanPathBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(path)) return;
+        ScanStatus.Text = "Сканирование NEXUS AV…";
+        try
+        {
+            var progress = new Progress<int>(value => ScanStatus.Text = $"Сканирование NEXUS AV: {value}%");
+            var findings = await _scanner.ScanAsync(path, CancellationToken.None, progress);
+            _findingRows.Clear();
+            foreach (var finding in findings) _findingRows.Add(finding);
+            ScanStatus.Text = $"Завершено. Объектов для внимания: {_findingRows.Count}. Совпадения не гарантируют обнаружение всех угроз.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ScanStatus.Text = $"Ошибка сканирования: {ex.Message}";
+        }
+    }
+
+    private void PreviewCleanup_Click(object sender, RoutedEventArgs e)
+    {
+        _cleanupRows.Clear();
+        foreach (var file in _cleanup.PreviewTemporaryFiles()) _cleanupRows.Add(file);
+        var bytes = _cleanupRows.Sum(x => x.SizeBytes);
+        CleanupStatus.Text = $"Кандидатов: {_cleanupRows.Count}; объём: {bytes / 1024d / 1024:F1} МБ.";
+    }
+
+    private void DeleteCleanup_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = _cleanupRows.Where(x => x.IsSelected).ToArray();
+        if (selected.Length == 0) return;
+        var bytes = selected.Sum(x => x.SizeBytes);
+        if (MessageBox.Show(this, $"Удалить {selected.Length} временных файлов (до {bytes / 1024d / 1024:F1} МБ)?",
+                "Подтверждение очистки", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+        var result = _cleanup.DeleteSelected(selected);
+        CleanupStatus.Text = $"Удалено: {result.Deleted}; пропущено: {result.Skipped}.";
+        PreviewCleanup_Click(this, new RoutedEventArgs());
+    }
+
+    private async void AnalyzeFiles_Click(object sender, RoutedEventArgs e)
+    {
+        var path = FilePathBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(path)) return;
+        FileAnalysisStatus.Text = "Сбор метаданных…";
+        try
+        {
+            var progress = new Progress<int>(value => FileAnalysisStatus.Text = $"Каталогов обработано: {value}");
+            var files = await _fileInventory.AnalyzeAsync(path, CancellationToken.None, progress);
+            _fileRows.Clear();
+            foreach (var file in files) _fileRows.Add(file);
+            var total = files.Sum(x => x.SizeBytes);
+            FileAnalysisStatus.Text = $"Файлов: {files.Count}; общий объём: {total / 1024d / 1024 / 1024:F2} ГБ. Дата доступа может быть неточной.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            FileAnalysisStatus.Text = $"Ошибка анализа: {ex.Message}";
         }
     }
 

@@ -5,7 +5,6 @@ namespace NEXUS.Security.Services;
 public sealed record WindowsSecurityAuditReport(
     DateTimeOffset CreatedAtUtc,
     string Product,
-    WindowsDefenderStatus? Defender,
     WindowsPersistenceSnapshot? Persistence,
     WindowsEventAuditSnapshot? EventLogs,
     IReadOnlyList<PersistenceFinding> PersistenceFindings);
@@ -22,7 +21,6 @@ public sealed class WindowsSecurityAuditReportService
 
     public string Save(
         string destination,
-        WindowsDefenderStatus? defender,
         WindowsPersistenceSnapshot? persistence,
         WindowsEventAuditSnapshot? eventLogs,
         IReadOnlyList<PersistenceFinding>? findings = null)
@@ -38,7 +36,6 @@ public sealed class WindowsSecurityAuditReportService
         var report = new WindowsSecurityAuditReport(
             DateTimeOffset.UtcNow,
             "NEXUS Security",
-            defender,
             persistence,
             eventLogs,
             findings ?? Array.Empty<PersistenceFinding>());

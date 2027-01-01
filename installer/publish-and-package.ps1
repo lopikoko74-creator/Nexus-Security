@@ -60,3 +60,46 @@ Write-Host "Installer: $installer"
 Write-Host "Size: $($installerInfo.Length) bytes"
 Write-Host "SHA-256: $hash"
 Write-Host "Checksum: $hashFile"
+
+# Verify the published application is a native x64 PE before packaging.
+$bytes = [IO.File]::ReadAllBytes($exe)
+if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
+    throw "Published application is not a valid Windows PE executable."
+}
+$peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+if ($peOffset -lt 64 -or $peOffset + 6 -gt $bytes.Length -or
+    $bytes[$peOffset] -ne 0x50 -or $bytes[$peOffset + 1] -ne 0x45 -or
+    $bytes[$peOffset + 2] -ne 0 -or $bytes[$peOffset + 3] -ne 0) {
+    throw "Published application has an invalid PE header."
+}
+$machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+if ($machine -ne 0x8664) {
+    throw ("Published application architecture mismatch. Expected x64 (0x8664), got 0x{0:X4}." -f $machine)
+}
+
+$appHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+$manifest = [ordered]@{
+    product = "NEXUS Security"
+    version = $Version
+    configuration = $Configuration
+    runtime = "win-x64"
+    architecture = "x64"
+    selfContained = $true
+    singleFile = $true
+    builtAtUtc = [DateTime]::UtcNow.ToString("O")
+    application = [ordered]@{
+        file = [IO.Path]::GetFileName($exe)
+        sizeBytes = $exeInfo.Length
+        sha256 = $appHash
+    }
+    installer = [ordered]@{
+        file = [IO.Path]::GetFileName($installer)
+        sizeBytes = $installerInfo.Length
+        sha256 = $hash
+        checksumFile = [IO.Path]::GetFileName($hashFile)
+    }
+}
+$manifestPath = Join-Path $installerDir "NEXUS-Security-Release-$Version.json"
+$manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding utf8
+Write-Host "Application SHA-256: $appHash"
+Write-Host "Release manifest: $manifestPath"

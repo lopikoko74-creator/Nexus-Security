@@ -29,3 +29,11 @@ Permanent deletion is a separate explicit operation. The UI must ask for confirm
 - A power loss can leave an extra verified copy or stale manifest; it must never be interpreted as a clean scan result.
 - The module is not a substitute for endpoint protection or offline backup.
 - Tests are authored but intentionally not run during the current development phase.
+
+
+## Дополнительная проверка целостности манифеста
+- При перечислении карантина проверяются GUID, имя payload, SHA-256, исходный путь, диапазон размера, время помещения и фактическое наличие payload.
+- Фактический размер payload должен совпадать с манифестом; повреждённые или неполные записи не показываются как корректные.
+- При чтении отдельной записи повторно проверяются поля манифеста и длина payload.
+- Корень хранилища отклоняется, если он является reparse point.
+- Проверка длины не заменяет SHA-256: полная контрольная сумма по-прежнему проверяется перед восстановлением.

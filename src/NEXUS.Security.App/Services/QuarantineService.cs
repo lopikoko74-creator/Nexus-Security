@@ -20,6 +20,7 @@ public sealed class QuarantineService
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "NEXUS Security", "Quarantine"));
         Directory.CreateDirectory(_root);
+        RejectReparsePoint(_root);
     }
 
     public IReadOnlyList<QuarantineEntry> GetEntries()
@@ -33,7 +34,11 @@ public sealed class QuarantineService
                 if (entry is not null && IsSafeId(entry.Id) &&
                     string.Equals(Path.GetFileName(manifest), entry.Id.ToString("N") + ".json", StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(entry.StoredFileName, entry.Id.ToString("N") + ".bin", StringComparison.OrdinalIgnoreCase) &&
-                    IsValidHash(entry.Sha256))
+                    IsValidHash(entry.Sha256) &&
+                    !string.IsNullOrWhiteSpace(entry.OriginalPath) &&
+                    entry.SizeBytes >= 0 && entry.SizeBytes <= MaxQuarantineFileBytes &&
+                    File.Exists(GetPayloadPath(entry.Id)) &&
+                    new FileInfo(GetPayloadPath(entry.Id)).Length == entry.SizeBytes)
                     entries.Add(entry);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
@@ -156,8 +161,15 @@ public sealed class QuarantineService
         var entry = JsonSerializer.Deserialize<QuarantineEntry>(File.ReadAllText(path))
             ?? throw new InvalidDataException("Повреждён манифест карантина.");
         if (entry.Id != id || !IsValidHash(entry.Sha256) ||
+            string.IsNullOrWhiteSpace(entry.OriginalPath) ||
+            entry.SizeBytes < 0 || entry.SizeBytes > MaxQuarantineFileBytes ||
+            entry.QuarantinedAtUtc == default ||
             !string.Equals(entry.StoredFileName, id.ToString("N") + ".bin", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Манифест карантина не прошёл проверку.");
+
+        var payload = GetPayloadPath(id);
+        if (File.Exists(payload) && new FileInfo(payload).Length != entry.SizeBytes)
+            throw new InvalidDataException("Размер объекта карантина не совпадает с манифестом.");
         return entry;
     }
 
@@ -187,8 +199,8 @@ public sealed class QuarantineService
             throw new IOException("Операции с reparse point запрещены.");
     }
 
-    private static bool IsValidHash(string value) =>
-        value.Length == 64 && value.All(Uri.IsHexDigit);
+    private static bool IsValidHash(string? value) =>
+        value is { Length: 64 } && value.All(Uri.IsHexDigit);
 
     private static bool IsSafeId(Guid id) => id != Guid.Empty;
     private static void EnsureValidId(Guid id)

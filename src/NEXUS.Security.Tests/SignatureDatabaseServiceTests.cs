@@ -160,7 +160,14 @@ public sealed class SignatureDatabaseServiceTests
             service.InstallSignedPackage(package, rsa.ExportSubjectPublicKeyInfoPem(), "key");
             var unsigned = WriteDatabase(root, new string('2',64), "Unsigned");
             Assert.Throws<InvalidDataException>(() => service.InstallFromFile(unsigned));
-            Assert.Contains(new string('1',64), service.LoadSignatures().Keys);
+
+            var nextPayload = Encoding.UTF8.GetBytes($"""{"schemaVersion":1,"databaseVersion":6,"sha256":{"{{new string('3',64)}}":"Signed newer"}}""");
+            var nextSignature = rsa.SignData(nextPayload, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+            var nextPackage = Path.Combine(root, "v6.nxsp");
+            File.WriteAllText(nextPackage, JsonSerializer.Serialize(new { schemaVersion = 1, keyId = "key", payloadBase64 = Convert.ToBase64String(nextPayload), signatureBase64 = Convert.ToBase64String(nextSignature) }));
+            service.InstallSignedPackage(nextPackage, rsa.ExportSubjectPublicKeyInfoPem(), "key");
+            Assert.Throws<InvalidDataException>(() => service.RestoreBackup());
+            Assert.Contains(new string('3',64), service.LoadSignatures().Keys);
         }
         finally { DeleteRoot(root); }
     }

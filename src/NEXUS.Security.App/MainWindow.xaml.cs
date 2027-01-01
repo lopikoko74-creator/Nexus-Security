@@ -1277,11 +1277,11 @@ public partial class MainWindow : Window
         var selected = _cleanupRows.Where(x => x.IsSelected).ToArray();
         if (selected.Length == 0) return;
         var bytes = selected.Sum(x => x.SizeBytes);
-        if (MessageBox.Show(this, $"Удалить {selected.Length} временных файлов (до {bytes / 1024d / 1024:F1} МБ)?",
+        if (MessageBox.Show(this, $"Переместить {selected.Length} временных файлов в Корзину Windows (до {bytes / 1024d / 1024:F1} МБ)?",
                 "Подтверждение очистки", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
         var result = _cleanup.DeleteSelected(selected);
-        CleanupStatus.Text = $"Удалено: {result.Deleted}; пропущено: {result.Skipped}.";
+        CleanupStatus.Text = $"Перемещено в Корзину: {result.Deleted}; пропущено: {result.Skipped}.";
         TryAudit("cleanup.temp.delete", "completed", $"deleted={result.Deleted}; skipped={result.Skipped}; selected={selected.Length}");
         PreviewCleanup_Click(this, new RoutedEventArgs());
     }

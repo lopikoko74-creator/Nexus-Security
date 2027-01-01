@@ -19,6 +19,8 @@ public partial class MainWindow : Window
     private readonly CleanupService _cleanup = new();
     private readonly NexusAvScanner _scanner = new();
     private readonly SignatureDatabaseService _signatureDatabase = new();
+    private readonly RealTimeProtectionService _realTimeProtection;
+    private bool _closingForProtectionShutdown;
     private readonly QuarantineService _quarantine = new();
     private readonly AuthenticodeVerificationService _authenticode = new();
     private readonly ProcessBehaviorAnalyzer _behaviorAnalyzer = new();
@@ -42,6 +44,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _realTimeProtection = new RealTimeProtectionService(_scanner);
+        _realTimeProtection.FindingDetected += OnRealtimeFindingDetected;
+        _realTimeProtection.StatusChanged += OnRealtimeStatusChanged;
+        Closed += MainWindow_Closed;
         ProcessGrid.ItemsSource = _rows;
         AppsGrid.ItemsSource = _appRows;
         StartupGrid.ItemsSource = _startupRows;
@@ -54,6 +60,8 @@ public partial class MainWindow : Window
         BehaviorGrid.ItemsSource = _behaviorRows;
         PeGrid.ItemsSource = _peRows;
         ScanPathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        RealtimePathBox.Text = Directory.Exists(downloads) ? downloads : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         FilePathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         RefreshOverview();
         RefreshProcesses();
@@ -270,6 +278,59 @@ public partial class MainWindow : Window
         {
             ScanStatus.Text = $"Ошибка сканирования: {ex.Message}";
         }
+    }
+
+    private void ToggleRealtimeProtection_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (_realTimeProtection.IsRunning)
+            {
+                _realTimeProtection.StopAsync().GetAwaiter().GetResult();
+                RealtimeToggleButton.Content = "Включить наблюдение";
+                RealtimePathBox.IsEnabled = true;
+            }
+            else
+            {
+                _realTimeProtection.Start(RealtimePathBox.Text.Trim());
+                RealtimeToggleButton.Content = "Остановить наблюдение";
+                RealtimePathBox.IsEnabled = false;
+            }
+            UpdateRealtimeStatus();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                   InvalidOperationException or System.Security.SecurityException)
+        {
+            RealtimeStatus.Text = $"Не удалось изменить режим наблюдения: {ex.Message}";
+        }
+    }
+
+    private void OnRealtimeFindingDetected(SecurityFinding finding)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            _findingRows.Insert(0, finding);
+            RealtimeStatus.Text = $"Обнаружен объект для проверки: {Path.GetFileName(finding.Path)} · {finding.Severity}.";
+        });
+    }
+
+    private void OnRealtimeStatusChanged(string message)
+    {
+        Dispatcher.BeginInvoke(() => RealtimeStatus.Text = message);
+    }
+
+    private void UpdateRealtimeStatus()
+    {
+        RealtimeStatus.Text = _realTimeProtection.IsRunning
+            ? $"Наблюдение активно. Очередь ограничена {RealTimeProtectionService.QueueCapacity} файлами."
+            : "Наблюдение выключено.";
+    }
+
+    private void MainWindow_Closed(object? sender, EventArgs e)
+    {
+        _realTimeProtection.FindingDetected -= OnRealtimeFindingDetected;
+        _realTimeProtection.StatusChanged -= OnRealtimeStatusChanged;
+        _realTimeProtection.Dispose();
     }
 
     private void ImportSignatureDatabase_Click(object sender, RoutedEventArgs e)

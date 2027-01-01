@@ -134,7 +134,13 @@
                 <DockPanel Margin="12">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock Text="Собственный антивирусный сканер NEXUS AV" FontSize="18" FontWeight="SemiBold"/>
-                        <TextBlock Text="Первое поколение: SHA-256 и локальные точные сигнатуры плюс ограниченные эвристики. Это ещё не полноценная защита в реальном времени." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <TextBlock Text="Локальный файловый мониторинг наблюдает за новыми и изменёнными файлами в выбранной папке. Это пользовательский режим Windows, а не драйвер: системные и некоторые быстрые операции могут быть пропущены." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <TextBlock Text="Папка для наблюдения (включая вложенные каталоги)" Foreground="#B8C6D5" Margin="0,0,0,5"/>
+                        <DockPanel Margin="0,0,0,7">
+                            <Button x:Name="RealtimeToggleButton" DockPanel.Dock="Right" Content="Включить наблюдение" Click="ToggleRealtimeProtection_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,8" BorderThickness="0" Margin="8,0,0,0"/>
+                            <TextBox x:Name="RealtimePathBox" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" Padding="9"/>
+                        </DockPanel>
+                        <TextBlock x:Name="RealtimeStatus" Text="Наблюдение выключено. Уже существующие файлы автоматически не проверяются." Foreground="#9AA8B8" TextWrapping="Wrap" Margin="0,0,0,8"/>
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="Сканировать" Click="ScanFolder_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,8" BorderThickness="0" Margin="8,0,0,0"/>
                             <TextBox x:Name="ScanPathBox" Text="" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" Padding="9"/>

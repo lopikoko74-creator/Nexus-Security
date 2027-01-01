@@ -209,6 +209,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            App.ErrorAnalyzer.Record(ex, "Экспорт отчёта процессов");
             StatusText.Text = "Не удалось сохранить отчёт.";
             MessageBox.Show(this, ex.Message, "NEXUS Security", MessageBoxButton.OK, MessageBoxImage.Error);
         }
@@ -256,7 +257,8 @@ public partial class MainWindow : Window
                 }
             }
             catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or
-                                       UnauthorizedAccessException or IOException) { skipped++; }
+                                       UnauthorizedAccessException or IOException) {
+            App.ErrorAnalyzer.Record(ex, "Запуск деинсталляторов"); skipped++; }
         }
         AppsStatus.Text = $"Запущено деинсталляторов: {launched}; пропущено: {skipped}.";
         TryAudit("applications.uninstall", "completed", $"launched={launched}; skipped={skipped}; selected={selected.Length}");
@@ -337,6 +339,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
+            App.ErrorAnalyzer.Record(ex, "Сканирование NEXUS AV");
             ScanStatus.Text = $"Ошибка сканирования: {ex.Message}";
             StatusText.Text = "NEXUS AV: ошибка сканирования.";
             TryAudit("av.scan", "failed", path);
@@ -380,6 +383,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
                                    InvalidOperationException or System.Security.SecurityException)
         {
+            App.ErrorAnalyzer.Record(ex, "Переключение файлового наблюдения");
             RealtimeStatus.Text = $"Не удалось изменить режим наблюдения: {ex.Message}";
             TryAudit("realtime.toggle", "failed", ex.GetType().Name);
         }
@@ -438,6 +442,7 @@ public partial class MainWindow : Window
                                    ArgumentException or System.Security.SecurityException or
                                    System.Text.Json.JsonException or InvalidDataException)
         {
+            App.ErrorAnalyzer.Record(ex, "Импорт базы сигнатур");
             SignatureDatabaseStatus.Text = $"Импорт отклонён: {ex.Message}";
             TryAudit("database.import", "failed", dialog.FileName);
         }
@@ -455,6 +460,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
                                    ArgumentException or System.Security.SecurityException or InvalidDataException)
         {
+            App.ErrorAnalyzer.Record(ex, "Восстановление базы сигнатур");
             SignatureDatabaseStatus.Text = $"Откат не выполнен: {ex.Message}";
             TryAudit("database.restore", "failed", ex.GetType().Name);
         }
@@ -489,6 +495,7 @@ public partial class MainWindow : Window
                                            DllNotFoundException or EntryPointNotFoundException or
                                            BadImageFormatException or System.Runtime.InteropServices.SEHException)
                 {
+            App.ErrorAnalyzer.Record(ex, "Проверка Authenticode");
                     _signatureRows.Add(new AuthenticodeVerificationResult(
                         paths[index], OperatingSystem.IsWindows(), false, 0, "CHECK_ERROR",
                         ex.Message, null, null, null, DateTimeOffset.UtcNow));
@@ -544,6 +551,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
                                    System.Security.SecurityException)
         {
+            App.ErrorAnalyzer.Record(ex, "Экспорт отчёта Windows");
             WindowsEventsStatus.Text = $"Не удалось сохранить отчёт: {ex.Message}";
             TryAudit("report.windows.export", "failed", dialog.FileName);
         }
@@ -591,6 +599,7 @@ public partial class MainWindow : Window
                                    System.ComponentModel.Win32Exception or System.Text.Json.JsonException or
                                    PlatformNotSupportedException or OperationCanceledException)
         {
+            App.ErrorAnalyzer.Record(ex, "Чтение журналов Windows");
             WindowsEventsStatus.Text = $"Чтение журналов не завершено: {ex.Message}";
         }
         finally { WindowsEventsRefreshButton.IsEnabled = true; }
@@ -625,6 +634,7 @@ public partial class MainWindow : Window
                                    System.ComponentModel.Win32Exception or System.Text.Json.JsonException or
                                    PlatformNotSupportedException or OperationCanceledException)
         {
+            App.ErrorAnalyzer.Record(ex, "Инвентаризация Windows");
             PersistenceStatus.Text = $"Инвентаризация не завершена: {ex.Message}";
         }
         finally { PersistenceRefreshButton.IsEnabled = true; }
@@ -738,6 +748,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
         {
+            App.ErrorAnalyzer.Record(ex, "Помещение файла в карантин");
             ScanStatus.Text = $"Карантин не выполнен: {ex.Message}";
         }
     }
@@ -752,6 +763,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
                                    ArgumentException or System.Security.SecurityException)
         {
+            App.ErrorAnalyzer.Record(ex, "Запись журнала действий");
             // Audit failure must never turn a completed security operation into a reported failure.
             ActionAuditStatus.Text = $"ВНИМАНИЕ: действие выполнено, но запись аудита не сохранена: {ex.Message}";
         }
@@ -773,6 +785,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
                                    System.Security.SecurityException)
         {
+            App.ErrorAnalyzer.Record(ex, "Чтение журнала действий");
             ActionAuditStatus.Text = $"ОШИБКА ЦЕЛОСТНОСТИ / ЧТЕНИЯ: {ex.Message}";
             MessageBox.Show(this,
                 "Журнал не прошёл проверку. Его содержимое скрыто, экспорт заблокирован. Не редактируй файл вручную и сохрани копию для расследования.\n\n" + ex.Message,
@@ -813,6 +826,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
                                    System.Security.SecurityException)
         {
+            App.ErrorAnalyzer.Record(ex, "Экспорт журнала действий");
             ActionAuditStatus.Text = $"Экспорт заблокирован: {ex.Message}";
             MessageBox.Show(this, ex.Message, "NEXUS Security — ошибка экспорта",
                 MessageBoxButton.OK, MessageBoxImage.Error);
@@ -843,6 +857,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
         {
+            App.ErrorAnalyzer.Record(ex, "Копирование SHA-256 карантина");
             QuarantineStatus.Text = $"Не удалось скопировать SHA-256: {ex.Message}";
         }
     }
@@ -862,6 +877,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
         {
+            App.ErrorAnalyzer.Record(ex, "Копирование SHA-256 PE");
             PeStatus.Text = $"Не удалось скопировать SHA-256: {ex.Message}";
         }
     }
@@ -881,6 +897,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
         {
+            App.ErrorAnalyzer.Record(ex, "Копирование пути карантина");
             QuarantineStatus.Text = $"Не удалось скопировать путь: {ex.Message}";
         }
     }
@@ -900,6 +917,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
         {
+            App.ErrorAnalyzer.Record(ex, "Копирование пути PE");
             PeStatus.Text = $"Не удалось скопировать путь: {ex.Message}";
         }
     }
@@ -919,6 +937,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
         {
+            App.ErrorAnalyzer.Record(ex, "Копирование пути Authenticode");
             SignatureStatus.Text = $"Не удалось скопировать путь: {ex.Message}";
         }
     }
@@ -950,6 +969,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
         {
+            App.ErrorAnalyzer.Record(ex, "Копирование сведений Authenticode");
             SignatureStatus.Text = $"Не удалось скопировать сведения: {ex.Message}";
         }
     }
@@ -967,6 +987,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
         {
+            App.ErrorAnalyzer.Record(ex, "Восстановление из карантина");
             QuarantineStatus.Text = $"Восстановление не выполнено: {ex.Message}";
         }
     }
@@ -983,6 +1004,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
+            App.ErrorAnalyzer.Record(ex, "Окончательное удаление из карантина");
             QuarantineStatus.Text = $"Удаление не выполнено: {ex.Message}";
         }
     }
@@ -1030,7 +1052,8 @@ public partial class MainWindow : Window
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
                                        System.Runtime.InteropServices.COMException)
-            { skipped++; }
+            {
+            App.ErrorAnalyzer.Record(ex, "Перемещение файлов в корзину"); skipped++; }
         }
         FileAnalysisStatus.Text = $"Перемещено в Корзину: {moved}; пропущено: {skipped}.";
         TryAudit("files.recycle", "completed", $"moved={moved}; skipped={skipped}; selected={selected.Length}");
@@ -1053,6 +1076,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
+            App.ErrorAnalyzer.Record(ex, "Анализ пользовательских файлов");
             FileAnalysisStatus.Text = $"Ошибка анализа: {ex.Message}";
         }
     }
@@ -1083,6 +1107,7 @@ public partial class MainWindow : Window
                                        InvalidDataException or ArgumentException or
                                        System.Security.SecurityException)
             {
+            App.ErrorAnalyzer.Record(ex, "PE-анализ файла");
                 _peRows.Add(new PeInspectionResult(
                     Path.GetFileName(paths[index]), paths[index], 0, "—", "—", null, 0,
                     false, false, "Не удалось проверить", "—", ex.Message));
@@ -1155,6 +1180,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
         {
+            App.ErrorAnalyzer.Record(ex, "Копирование диагностических сведений");
             ApplicationErrorStatus.Text = $"Не удалось скопировать сведения: {ex.Message}";
         }
     }

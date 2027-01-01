@@ -616,7 +616,7 @@
                         <TextBlock Text="Показываются старые файлы только во временных каталогах. Downloads, корзина, системные файлы и реестр не затрагиваются." Foreground="#AAB8C6" TextWrapping="Wrap" Margin="0,5,0,8"/>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="Предпросмотр мусора" Click="PreviewCleanup_Click" Background="#263647" Foreground="#EAF0F6" Padding="13,8" BorderThickness="0"/>
-                            <Button Content="Удалить выбранное" Click="DeleteCleanup_Click" Background="#D58A45" Foreground="#1A120A" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
+                            <Button Content="В Корзину выбранное" Click="DeleteCleanup_Click" Background="#D58A45" Foreground="#1A120A" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
                             <TextBlock x:Name="CleanupStatus" Text="Очистка не запускалась" Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
                         </StackPanel>
                     </StackPanel>

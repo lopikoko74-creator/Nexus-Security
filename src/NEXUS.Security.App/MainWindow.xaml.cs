@@ -237,7 +237,8 @@ public partial class MainWindow : Window
             var findings = await _scanner.ScanAsync(path, CancellationToken.None, progress);
             _findingRows.Clear();
             foreach (var finding in findings) _findingRows.Add(finding);
-            ScanStatus.Text = $"Завершено. Объектов для внимания: {_findingRows.Count}. Совпадения не гарантируют обнаружение всех угроз.";
+            var stats = _scanner.LastScanStatistics;
+            ScanStatus.Text = $"Завершено: найдено объектов {stats.Discovered}, проверено {stats.Scanned}, пропущено {stats.Skipped}; внимания требуют {_findingRows.Count}. Отсутствие совпадений не гарантирует безопасность.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {

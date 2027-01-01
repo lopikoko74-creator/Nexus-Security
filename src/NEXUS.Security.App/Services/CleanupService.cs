@@ -1,3 +1,4 @@
+using Microsoft.VisualBasic.FileIO;
 using NEXUS.Security.Models;
 
 namespace NEXUS.Security.Services;
@@ -15,6 +16,8 @@ public sealed class CleanupService
         foreach (var root in roots)
         {
             if (!Directory.Exists(root)) continue;
+            try { if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0) continue; }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { continue; }
             var pending = new Stack<string>();
             pending.Push(root);
             while (pending.Count > 0)
@@ -64,7 +67,7 @@ public sealed class CleanupService
                 if (root is null || !File.Exists(full)) { skipped++; continue; }
                 if ((File.GetAttributes(full) & FileAttributes.ReparsePoint) != 0 ||
                     HasReparsePointInPath(full, root)) { skipped++; continue; }
-                File.Delete(full);
+                FileSystem.DeleteFile(full, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
                 deleted++;
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or ArgumentException) { skipped++; }
@@ -81,6 +84,7 @@ public sealed class CleanupService
 
     private static bool HasReparsePointInPath(string filePath, string root)
     {
+        if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0) return true;
         var relative = Path.GetRelativePath(root, Path.GetDirectoryName(filePath)!);
         if (relative == ".") return false;
         var current = root;

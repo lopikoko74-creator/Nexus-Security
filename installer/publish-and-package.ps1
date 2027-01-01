@@ -47,20 +47,6 @@ $exeInfo = Get-Item -LiteralPath $exe
 if ($exeInfo.Length -lt 100KB) { throw "Published executable is unexpectedly small ($($exeInfo.Length) bytes)." }
 if (@(Get-ChildItem -LiteralPath $publish -File -Recurse).Count -lt 1) { throw "Publish output is empty." }
 
-& $compiler $iss "/DAppVersion=$Version"
-if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE." }
-$installer = Join-Path $installerDir "NEXUS-Security-Setup-$Version-x64.exe"
-if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Installer output is missing: $installer" }
-$installerInfo = Get-Item -LiteralPath $installer
-if ($installerInfo.Length -lt 100KB) { throw "Installer is unexpectedly small ($($installerInfo.Length) bytes)." }
-$hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
-$hashFile = "$installer.sha256"
-"$hash  $([IO.Path]::GetFileName($installer))" | Set-Content -LiteralPath $hashFile -Encoding ascii
-Write-Host "Installer: $installer"
-Write-Host "Size: $($installerInfo.Length) bytes"
-Write-Host "SHA-256: $hash"
-Write-Host "Checksum: $hashFile"
-
 # Verify the published application is a native x64 PE before packaging.
 $bytes = [IO.File]::ReadAllBytes($exe)
 if ($bytes.Length -lt 256 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
@@ -76,6 +62,20 @@ $machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
 if ($machine -ne 0x8664) {
     throw ("Published application architecture mismatch. Expected x64 (0x8664), got 0x{0:X4}." -f $machine)
 }
+
+& $compiler $iss "/DAppVersion=$Version"
+if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE." }
+$installer = Join-Path $installerDir "NEXUS-Security-Setup-$Version-x64.exe"
+if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Installer output is missing: $installer" }
+$installerInfo = Get-Item -LiteralPath $installer
+if ($installerInfo.Length -lt 100KB) { throw "Installer is unexpectedly small ($($installerInfo.Length) bytes)." }
+$hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
+$hashFile = "$installer.sha256"
+"$hash  $([IO.Path]::GetFileName($installer))" | Set-Content -LiteralPath $hashFile -Encoding ascii
+Write-Host "Installer: $installer"
+Write-Host "Size: $($installerInfo.Length) bytes"
+Write-Host "SHA-256: $hash"
+Write-Host "Checksum: $hashFile"
 
 $appHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
 $manifest = [ordered]@{

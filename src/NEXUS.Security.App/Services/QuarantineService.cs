@@ -76,11 +76,16 @@ public sealed class QuarantineService
 
         try
         {
+            // Persist the recovery path before the same-volume rename so an interrupted
+            // operation can be diagnosed without guessing where the original file went.
+            _journal.Append(id, "quarantine", "staging-intent", stagedSource);
+
             // Rename the selected path within its own directory first. This binds the
             // operation to the object actually moved and avoids deleting a replacement
             // file that appears at the original path between hash verification and delete.
             File.Move(source, stagedSource);
             sourceStaged = true;
+            _journal.Append(id, "quarantine", "source-staged", source);
             RejectReparsePoint(stagedSource);
 
             var sourceInfo = new FileInfo(stagedSource);

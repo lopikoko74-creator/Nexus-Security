@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using NEXUS.Security.Models;
+
 namespace NEXUS.Security.Services;
 
 /// <summary>Verifies embedded Authenticode signatures through the Windows trust provider.</summary>
@@ -23,6 +24,7 @@ public sealed class AuthenticodeVerificationService
         var filePtr = Marshal.AllocHGlobal(Marshal.SizeOf<WinTrustFileInfo>());
         var dataPtr = Marshal.AllocHGlobal(Marshal.SizeOf<WinTrustData>());
         var fileInfoMarshaled = false;
+        var actionId = GenericVerifyV2;
         try
         {
             Marshal.StructureToPtr(fileInfo, filePtr, false);
@@ -30,7 +32,7 @@ public sealed class AuthenticodeVerificationService
             var data = new WinTrustData { StructSize = (uint)Marshal.SizeOf<WinTrustData>(), UiChoice = UiChoiceNone, UnionChoice = UnionChoiceFile, FileInfo = filePtr,
                 RevocationChecks = RevocationChecksNone, StateAction = StateActionVerify, ProviderFlags = ProviderFlagRevocationCheckNone };
             Marshal.StructureToPtr(data, dataPtr, false);
-            var status = WinVerifyTrust(IntPtr.Zero, ref GenericVerifyV2, dataPtr);
+            var status = WinVerifyTrust(IntPtr.Zero, ref actionId, dataPtr);
             var trusted = status == 0;
             var (subject, issuer, thumbprint, notBefore, notAfter) = ReadEmbeddedSigner(fullPath);
             return new(fullPath, true, trusted, status, $"0x{unchecked((uint)status):X8}",
@@ -44,7 +46,8 @@ public sealed class AuthenticodeVerificationService
                 var close = new WinTrustData { StructSize = (uint)Marshal.SizeOf<WinTrustData>(), UiChoice = UiChoiceNone, UnionChoice = UnionChoiceFile, FileInfo = filePtr,
                     RevocationChecks = RevocationChecksNone, StateAction = StateActionClose, ProviderFlags = ProviderFlagRevocationCheckNone };
                 Marshal.StructureToPtr(close, dataPtr, false);
-                _ = WinVerifyTrust(IntPtr.Zero, ref GenericVerifyV2, dataPtr);
+                var closeActionId = GenericVerifyV2;
+                _ = WinVerifyTrust(IntPtr.Zero, ref closeActionId, dataPtr);
             }
             catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or SEHException) { }
             Marshal.FreeHGlobal(dataPtr);
@@ -62,8 +65,6 @@ public sealed class AuthenticodeVerificationService
         }
         catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException or ArgumentException)
         {
-            // Metadata extraction is best-effort: a file may be unsigned, disappear, or become unreadable
-            // after WinVerifyTrust has inspected it. Always return the complete five-field tuple.
             return (null, null, null, null, null);
         }
     }

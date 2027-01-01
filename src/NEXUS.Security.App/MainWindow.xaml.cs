@@ -937,7 +937,8 @@ public partial class MainWindow : Window
             $"Доверие Windows: {result.IsTrusted}",
             $"Код: {result.StatusCode}",
             $"Издатель: {result.SignerSubject ?? "—"}",
-            $"Отпечаток: {result.Thumbprint ?? "—"}",
+            $"Центр сертификации: {result.SignerIssuer ?? "—"}",
+            $"Отпечаток: {result.Thumbprint ?? "—"},
             $"Результат: {result.Summary}",
             $"Проверено UTC: {result.CheckedAtUtc:O}",
             "Примечание: доверенная подпись не гарантирует безопасность; проверка отзыва по сети отключена.");

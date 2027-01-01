@@ -130,6 +130,7 @@ public sealed class SignatureDatabaseService
         if (document.Sha256 is null || document.Sha256.Count > MaxSignatures)
             throw new InvalidDataException("Отсутствует список SHA-256 или превышен лимит записей.");
 
+        var normalized = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in document.Sha256)
         {
             if (item.Key.Length != 64 || !item.Key.All(Uri.IsHexDigit))
@@ -137,7 +138,10 @@ public sealed class SignatureDatabaseService
             if (string.IsNullOrWhiteSpace(item.Value) || item.Value.Length > 200 ||
                 item.Value.Any(char.IsControl))
                 throw new InvalidDataException("Описание сигнатуры пустое, слишком длинное или содержит управляющие символы.");
+            if (!normalized.TryAdd(item.Key, item.Value))
+                throw new InvalidDataException("Обнаружены повторяющиеся SHA-256 ключи без учёта регистра.");
         }
+        document.Sha256 = normalized;
         return document;
     }
 

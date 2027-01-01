@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using NEXUS.Security.Services;
 
 namespace NEXUS.Security.Tests;
@@ -93,6 +94,53 @@ public sealed class SignatureDatabaseServiceTests
             var invalid = Path.Combine(root, "invalid.json");
             File.WriteAllText(invalid, $$"""{"schemaVersion":1,"sha256":{"{{new string('e',64)}}":"bad\nname"}}""");
             Assert.Throws<InvalidDataException>(() => service.InstallFromFile(invalid));
+        }
+        finally { DeleteRoot(root); }
+    }
+
+    [Fact]
+    public void SignedPackage_InstallsOnlyAfterValidRsaPssSignature()
+    {
+        var root = CreateRoot();
+        using var rsa = RSA.Create(2048);
+        try
+        {
+            var payload = Encoding.UTF8.GetBytes($"""{"schemaVersion":1,"databaseVersion":1,"updatedUtc":"2027-01-01T00:00:00Z","sha256":{"{{new string('f',64)}}":"Signed test"}}""");
+            var signature = rsa.SignData(payload, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+            var package = Path.Combine(root, "signed.nxsp");
+            File.WriteAllText(package, JsonSerializer.Serialize(new { schemaVersion = 1, keyId = "test-key", payloadBase64 = Convert.ToBase64String(payload), signatureBase64 = Convert.ToBase64String(signature) }));
+            var service = new SignatureDatabaseService(Path.Combine(root, "store"));
+            var result = service.InstallSignedPackage(package, rsa.ExportSubjectPublicKeyInfoPem(), "test-key");
+            Assert.True(result.IsValid);
+            Assert.Contains(new string('f', 64), service.LoadSignatures().Keys);
+        }
+        finally { DeleteRoot(root); }
+    }
+
+    [Fact]
+    public void SignedPackage_RejectsWrongKeyAndVersionRollback()
+    {
+        var root = CreateRoot();
+        using var trusted = RSA.Create(2048);
+        using var attacker = RSA.Create(2048);
+        try
+        {
+            var service = new SignatureDatabaseService(Path.Combine(root, "store"));
+            string MakePackage(int version, RSA signer, string hash)
+            {
+                var payload = Encoding.UTF8.GetBytes($"""{"schemaVersion":1,"databaseVersion":{{version}},"sha256":{"{{hash}}":"Signed"}}""");
+                var signature = signer.SignData(payload, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+                var path = Path.Combine(root, Guid.NewGuid().ToString("N") + ".nxsp");
+                File.WriteAllText(path, JsonSerializer.Serialize(new { schemaVersion = 1, keyId = "pinned", payloadBase64 = Convert.ToBase64String(payload), signatureBase64 = Convert.ToBase64String(signature) }));
+                return path;
+            }
+            var forged = MakePackage(1, attacker, new string('a',64));
+            Assert.Throws<CryptographicException>(() => service.InstallSignedPackage(forged, trusted.ExportSubjectPublicKeyInfoPem(), "pinned"));
+            var first = MakePackage(2, trusted, new string('b',64));
+            Assert.True(service.InstallSignedPackage(first, trusted.ExportSubjectPublicKeyInfoPem(), "pinned").IsValid);
+            var rollback = MakePackage(2, trusted, new string('c',64));
+            Assert.Throws<InvalidDataException>(() => service.InstallSignedPackage(rollback, trusted.ExportSubjectPublicKeyInfoPem(), "pinned"));
+            Assert.Contains(new string('b',64), service.LoadSignatures().Keys);
         }
         finally { DeleteRoot(root); }
     }

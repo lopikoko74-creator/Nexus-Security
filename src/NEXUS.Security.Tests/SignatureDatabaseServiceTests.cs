@@ -92,7 +92,7 @@ public sealed class SignatureDatabaseServiceTests
         {
             var service = new SignatureDatabaseService(Path.Combine(root, "store"));
             var invalid = Path.Combine(root, "invalid.json");
-            File.WriteAllText(invalid, $$"""{"schemaVersion":1,"sha256":{"{{new string('e',64)}}":"bad\nname"}}""");
+            File.WriteAllText(invalid, JsonSerializer.Serialize(new { schemaVersion = 1, sha256 = new Dictionary<string, string> { [new string('e', 64)] = "bad\nname" } }));
             Assert.Throws<InvalidDataException>(() => service.InstallFromFile(invalid));
         }
         finally { DeleteRoot(root); }
@@ -105,7 +105,7 @@ public sealed class SignatureDatabaseServiceTests
         using var rsa = RSA.Create(2048);
         try
         {
-            var payload = Encoding.UTF8.GetBytes($"""{"schemaVersion":1,"databaseVersion":1,"updatedUtc":"2027-01-01T00:00:00Z","sha256":{"{{new string('f',64)}}":"Signed test"}}""");
+            var payload = JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 1, databaseVersion = 1, updatedUtc = "2027-01-01T00:00:00Z", sha256 = new Dictionary<string, string> { [new string('f', 64)] = "Signed test" } });
             var signature = rsa.SignData(payload, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
             var package = Path.Combine(root, "signed.nxsp");
             File.WriteAllText(package, JsonSerializer.Serialize(new { schemaVersion = 1, keyId = "test-key", payloadBase64 = Convert.ToBase64String(payload), signatureBase64 = Convert.ToBase64String(signature) }));
@@ -128,7 +128,7 @@ public sealed class SignatureDatabaseServiceTests
             var service = new SignatureDatabaseService(Path.Combine(root, "store"));
             string MakePackage(int version, RSA signer, string hash)
             {
-                var payload = Encoding.UTF8.GetBytes($"""{"schemaVersion":1,"databaseVersion":{{version}},"sha256":{"{{hash}}":"Signed"}}""");
+                var payload = JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 1, databaseVersion = version, sha256 = new Dictionary<string, string> { [hash] = "Signed" } });
                 var signature = signer.SignData(payload, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
                 var path = Path.Combine(root, Guid.NewGuid().ToString("N") + ".nxsp");
                 File.WriteAllText(path, JsonSerializer.Serialize(new { schemaVersion = 1, keyId = "pinned", payloadBase64 = Convert.ToBase64String(payload), signatureBase64 = Convert.ToBase64String(signature) }));
@@ -153,7 +153,7 @@ public sealed class SignatureDatabaseServiceTests
         try
         {
             var service = new SignatureDatabaseService(Path.Combine(root, "store"));
-            var payload = Encoding.UTF8.GetBytes($"""{"schemaVersion":1,"databaseVersion":5,"sha256":{"{{new string('1',64)}}":"Signed"}}""");
+            var payload = JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 1, databaseVersion = 5, sha256 = new Dictionary<string, string> { [new string('1', 64)] = "Signed" } });
             var signature = rsa.SignData(payload, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
             var package = Path.Combine(root, "v5.nxsp");
             File.WriteAllText(package, JsonSerializer.Serialize(new { schemaVersion = 1, keyId = "key", payloadBase64 = Convert.ToBase64String(payload), signatureBase64 = Convert.ToBase64String(signature) }));
@@ -161,7 +161,7 @@ public sealed class SignatureDatabaseServiceTests
             var unsigned = WriteDatabase(root, new string('2',64), "Unsigned");
             Assert.Throws<InvalidDataException>(() => service.InstallFromFile(unsigned));
 
-            var nextPayload = Encoding.UTF8.GetBytes($"""{"schemaVersion":1,"databaseVersion":6,"sha256":{"{{new string('3',64)}}":"Signed newer"}}""");
+            var nextPayload = JsonSerializer.SerializeToUtf8Bytes(new { schemaVersion = 1, databaseVersion = 6, sha256 = new Dictionary<string, string> { [new string('3', 64)] = "Signed newer" } });
             var nextSignature = rsa.SignData(nextPayload, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
             var nextPackage = Path.Combine(root, "v6.nxsp");
             File.WriteAllText(nextPackage, JsonSerializer.Serialize(new { schemaVersion = 1, keyId = "key", payloadBase64 = Convert.ToBase64String(nextPayload), signatureBase64 = Convert.ToBase64String(nextSignature) }));
@@ -175,7 +175,7 @@ public sealed class SignatureDatabaseServiceTests
     private static string WriteDatabase(string root, string hash, string label)
     {
         var path = Path.Combine(root, Guid.NewGuid().ToString("N") + ".json");
-        File.WriteAllText(path, $$"""{"schemaVersion":1,"updatedUtc":"2027-01-01T00:00:00Z","sha256":{"{{hash}}":"{{label}}"}}""");
+        File.WriteAllText(path, JsonSerializer.Serialize(new { schemaVersion = 1, updatedUtc = "2027-01-01T00:00:00Z", sha256 = new Dictionary<string, string> { [hash] = label } }));
         return path;
     }
 

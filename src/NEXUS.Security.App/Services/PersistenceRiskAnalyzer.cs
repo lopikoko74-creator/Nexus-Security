@@ -121,6 +121,20 @@ public sealed class PersistenceRiskAnalyzer
         var exe = value.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
         if (exe < 0) return false;
         var executablePart = value[..(exe + 4)];
-        return executablePart.Contains(' ') && !executablePart.StartsWith("\\", StringComparison.Ordinal);
+        if (!executablePart.Contains(' ') || executablePart.StartsWith("\\", StringComparison.Ordinal))
+            return false;
+
+        // A space in a service path is not by itself exploitable. Known OS-managed
+        // locations are protected by Windows ACLs and should not produce noisy
+        // unquoted-path findings. User-writable locations are evaluated separately.
+        var normalized = executablePart.Replace('/', '\\').ToLowerInvariant();
+        string[] protectedRoots =
+        [
+            @"\\windows\\system32\\",
+            @"\\program files\\",
+            @"\\program files (x86)\\",
+            @"\\programdata\\microsoft\\windows defender\\"
+        ];
+        return !protectedRoots.Any(normalized.Contains);
     }
 }

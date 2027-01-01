@@ -307,7 +307,7 @@ public partial class MainWindow : Window
 
     private void OnRealtimeFindingDetected(SecurityFinding finding)
     {
-        Dispatcher.BeginInvoke(() =>
+        Dispatcher.InvokeAsync(() =>
         {
             _findingRows.Insert(0, finding);
             RealtimeStatus.Text = $"Обнаружен объект для проверки: {Path.GetFileName(finding.Path)} · {finding.Severity}.";
@@ -322,7 +322,7 @@ public partial class MainWindow : Window
     private void UpdateRealtimeStatus()
     {
         RealtimeStatus.Text = _realTimeProtection.IsRunning
-            ? $"Наблюдение активно. Очередь ограничена {RealTimeProtectionService.QueueCapacity} файлами."
+            ? $"Наблюдение активно. Очередь: до {RealTimeProtectionService.QueueCapacity} файлов; пропущено событий: {_realTimeProtection.DroppedEvents}; ошибок наблюдателя: {_realTimeProtection.WatcherErrors}."
             : "Наблюдение выключено.";
     }
 

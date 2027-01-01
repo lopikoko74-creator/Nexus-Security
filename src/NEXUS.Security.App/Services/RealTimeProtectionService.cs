@@ -62,7 +62,9 @@ public sealed class RealTimeProtectionService : IDisposable
                 FullMode = BoundedChannelFullMode.Wait
             });
             _cancellation = new CancellationTokenSource();
-            _worker = Task.Run(() => ConsumeAsync(_queue.Reader, _cancellation.Token));
+            var activeQueue = _queue;
+            var activeCancellation = _cancellation;
+            _worker = Task.Run(() => ConsumeAsync(activeQueue.Reader, activeCancellation.Token));
 
             var watcher = new FileSystemWatcher(root)
             {
@@ -140,7 +142,9 @@ public sealed class RealTimeProtectionService : IDisposable
             if (!queue.Writer.TryWrite(full))
             {
                 _queued.TryRemove(full, out _);
-                Interlocked.Increment(ref _droppedEvents);
+                var dropped = Interlocked.Increment(ref _droppedEvents);
+                if (dropped == 1 || dropped % 50 == 0)
+                    StatusChanged?.Invoke($"Очередь наблюдения переполнена: пропущено событий {dropped}. Выполните ручное сканирование.");
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or

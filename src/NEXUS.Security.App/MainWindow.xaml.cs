@@ -289,7 +289,7 @@ public partial class MainWindow : Window
         {
             App.ErrorAnalyzer.Record(ex, "Проверка целостности перед CSV-экспортом журнала действий");
             ActionAuditStatus.Text = $"CSV-экспорт заблокирован: {ex.Message}";
-            MessageBox.Show(this, "Журнал не прошёл проверку целостности. CSV-экспорт отменён.\\n\\n" + ex.Message,
+            MessageBox.Show(this, "Журнал не прошёл проверку целостности. CSV-экспорт отменён.\n\n" + ex.Message,
                 "NEXUS Security — журнал повреждён", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

@@ -163,8 +163,8 @@ public sealed class SignatureDatabaseService
             throw new FileNotFoundException("Резервная копия базы не найдена.", BackupPath);
         var backup = ReadAndValidate(BackupPath);
         var currentVersion = File.Exists(DatabasePath) ? ReadAndValidate(DatabasePath).DatabaseVersion : 0;
-        if (currentVersion > backup.DatabaseVersion)
-            throw new InvalidDataException($"Откат базы с версии {currentVersion} до {backup.DatabaseVersion} запрещён.");
+        if (currentVersion > 0)
+            throw new InvalidDataException("Восстановление неподписанного backup заблокировано после установки подписанной базы. Требуется новый подписанный пакет.");
         Directory.CreateDirectory(_directory);
         var temp = Path.Combine(_directory, $".restore-{Guid.NewGuid():N}.tmp");
         try

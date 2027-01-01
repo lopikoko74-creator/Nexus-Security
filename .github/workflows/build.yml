@@ -3,7 +3,7 @@ name: Build
 on:
   workflow_dispatch:
   push:
-    branches: [ main, feature/ultimate-security-foundation ]
+    branches: [ main ]
   pull_request:
     branches: [ main ]
 

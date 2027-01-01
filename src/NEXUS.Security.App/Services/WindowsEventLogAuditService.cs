@@ -13,12 +13,12 @@ public sealed class WindowsEventLogAuditService
     public const int MaxMessageLength = 1200;
     private const string AuditCommand =
         "$ErrorActionPreference='SilentlyContinue'; $since=(Get-Date).AddDays(-7); " +
-        "$items=@(); " +
+        "$items=@(); $warnings=@(); " +
         "foreach($log in @('System','Application')) { " +
-        "try { $items += Get-WinEvent -FilterHashtable @{LogName=$log;Level=1,2,3;StartTime=$since} -MaxEvents 250 -ErrorAction Stop | ForEach-Object { [pscustomobject]@{TimeCreated=$_.TimeCreated.ToUniversalTime().ToString('o');LogName=$_.LogName;EventId=$_.Id;Level=$_.LevelDisplayName;Provider=$_.ProviderName;UserId=[string]$_.UserId;Message=([string]$_.Message).Substring(0,[Math]::Min(1200,([string]$_.Message).Length))} } } catch { } " +
+        "try { $items += Get-WinEvent -FilterHashtable @{LogName=$log;Level=1,2,3;StartTime=$since} -MaxEvents 250 -ErrorAction Stop | ForEach-Object { [pscustomobject]@{TimeCreated=$_.TimeCreated.ToUniversalTime().ToString('o');LogName=$_.LogName;EventId=$_.Id;Level=$_.LevelDisplayName;Provider=$_.ProviderName;UserId=[string]$_.UserId;Message=([string]$_.Message).Substring(0,[Math]::Min(1200,([string]$_.Message).Length))} } } catch { $warnings += ('Не удалось прочитать '+$log+': '+$_.Exception.Message) } " +
         "} " +
-        "try { $items += Get-WinEvent -FilterHashtable @{LogName='Security';Id=4625,1102,4697;StartTime=$since} -MaxEvents 250 -ErrorAction Stop | ForEach-Object { [pscustomobject]@{TimeCreated=$_.TimeCreated.ToUniversalTime().ToString('o');LogName=$_.LogName;EventId=$_.Id;Level=$_.LevelDisplayName;Provider=$_.ProviderName;UserId=[string]$_.UserId;Message=([string]$_.Message).Substring(0,[Math]::Min(1200,([string]$_.Message).Length))} } } catch { } " +
-        "[pscustomobject]@{Events=@($items)} | ConvertTo-Json -Depth 3 -Compress";
+        "try { $items += Get-WinEvent -FilterHashtable @{LogName='Security';Id=4625,1102,4697;StartTime=$since} -MaxEvents 250 -ErrorAction Stop | ForEach-Object { [pscustomobject]@{TimeCreated=$_.TimeCreated.ToUniversalTime().ToString('o');LogName=$_.LogName;EventId=$_.Id;Level=$_.LevelDisplayName;Provider=$_.ProviderName;UserId=[string]$_.UserId;Message=([string]$_.Message).Substring(0,[Math]::Min(1200,([string]$_.Message).Length))} } } catch { $warnings += ('Не удалось прочитать Security: '+$_.Exception.Message) } " +
+        "[pscustomobject]@{Events=@($items);Warnings=@($warnings)} | ConvertTo-Json -Depth 3 -Compress";
 
     public async Task<WindowsEventAuditSnapshot> CaptureAsync(CancellationToken cancellationToken = default)
     {
@@ -67,7 +67,12 @@ public sealed class WindowsEventLogAuditService
             else if (items.ValueKind == JsonValueKind.Array)
                 foreach (var item in items.EnumerateArray()) if (item.ValueKind == JsonValueKind.Object) events.Add(ParseEvent(item));
         }
-        return new(events.OrderByDescending(x => x.TimeCreated).ToArray(), DateTimeOffset.UtcNow, 7, warnings ?? Array.Empty<string>());
+        var allWarnings = new List<string>(warnings ?? Array.Empty<string>());
+        if (root.TryGetProperty("Warnings", out var rawWarnings) && rawWarnings.ValueKind == JsonValueKind.Array)
+            foreach (var warning in rawWarnings.EnumerateArray())
+                if (warning.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(warning.GetString()))
+                    allWarnings.Add(warning.GetString()!);
+        return new(events.OrderByDescending(x => x.TimeCreated).ToArray(), DateTimeOffset.UtcNow, 7, allWarnings);
     }
 
     private static WindowsEventEntry ParseEvent(JsonElement item)

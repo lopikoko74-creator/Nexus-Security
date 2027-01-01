@@ -160,8 +160,9 @@ public partial class MainWindow : Window
             if (field == "Architecture") return text.Contains(selected, StringComparison.OrdinalIgnoreCase);
             if (field == "Outcome")
             {
-                var failed = text.Contains("failed", StringComparison.OrdinalIgnoreCase) || text.Contains("error", StringComparison.OrdinalIgnoreCase);
-                return selected == "Ошибки" ? failed : !failed;
+                var succeeded = text.Contains("completed", StringComparison.OrdinalIgnoreCase) ||
+                                text.Contains("success", StringComparison.OrdinalIgnoreCase);
+                return selected == "Успешные" ? succeeded : !succeeded;
             }
         }
         catch (Exception) { return false; }

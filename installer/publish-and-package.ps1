@@ -103,3 +103,25 @@ $manifestPath = Join-Path $installerDir "NEXUS-Security-Release-$Version.json"
 $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding utf8
 Write-Host "Application SHA-256: $appHash"
 Write-Host "Release manifest: $manifestPath"
+
+# Re-open the generated metadata and verify every recorded artifact before reporting success.
+$verifiedManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+if ($verifiedManifest.product -ne "NEXUS Security" -or
+    $verifiedManifest.version -ne $Version -or
+    $verifiedManifest.runtime -ne "win-x64" -or
+    $verifiedManifest.architecture -ne "x64") {
+    throw "Release manifest identity or target validation failed."
+}
+$verifiedAppHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+$verifiedInstallerHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
+$checksumText = Get-Content -LiteralPath $hashFile -Raw
+if ($verifiedManifest.application.sha256 -ne $verifiedAppHash -or
+    $verifiedManifest.application.sizeBytes -ne (Get-Item -LiteralPath $exe).Length) {
+    throw "Application metadata verification failed."
+}
+if ($verifiedManifest.installer.sha256 -ne $verifiedInstallerHash -or
+    $verifiedManifest.installer.sizeBytes -ne (Get-Item -LiteralPath $installer).Length -or
+    $checksumText -notmatch [regex]::Escape($verifiedInstallerHash)) {
+    throw "Installer metadata or checksum verification failed."
+}
+Write-Host "Release metadata verification: passed"

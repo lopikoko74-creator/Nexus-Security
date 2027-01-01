@@ -135,6 +135,6 @@ public sealed class PersistenceRiskAnalyzer
             "\\program files (x86)\\",
             "\\programdata\\microsoft\\windows defender\\"
         ];
-        return !protectedRoots.Any(normalized.Contains);
+        return !protectedRoots.Any(root => normalized.Contains(root, StringComparison.Ordinal));
     }
 }

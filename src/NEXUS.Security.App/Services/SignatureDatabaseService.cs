@@ -237,7 +237,7 @@ public sealed class SignatureDatabaseService
     {
         var fullDirectory = Path.GetFullPath(_directory);
         Directory.CreateDirectory(fullDirectory);
-        var current = new DirectoryInfo(fullDirectory);
+        DirectoryInfo? current = new DirectoryInfo(fullDirectory);
         while (current is not null)
         {
             if ((current.Attributes & FileAttributes.ReparsePoint) != 0)

@@ -479,6 +479,11 @@ public partial class MainWindow : Window
     private void AnalyzePersistence_Click(object sender, RoutedEventArgs e)
     {
         _persistenceFindingRows.Clear();
+        if (_lastPersistenceSnapshot is null)
+        {
+            PersistenceRiskStatus.Text = "Сначала собери инвентаризацию задач, служб и драйверов.";
+            return;
+        }
         foreach (var finding in _persistenceRiskAnalyzer.Analyze(_taskRows, _serviceRows, _driverRows))
             _persistenceFindingRows.Add(finding);
         PersistenceRiskStatus.Text = _persistenceFindingRows.Count == 0
@@ -517,6 +522,7 @@ public partial class MainWindow : Window
         _taskRows.Clear();
         _serviceRows.Clear();
         _driverRows.Clear();
+        _persistenceFindingRows.Clear();
         try
         {
             var snapshot = await _persistenceInventory.CaptureAsync();

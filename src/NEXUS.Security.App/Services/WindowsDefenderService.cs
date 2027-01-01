@@ -110,12 +110,25 @@ public sealed class WindowsDefenderService
 
     private static string? FindMpCmdRun()
     {
-        var basePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Windows Defender");
-        var direct = Path.Combine(basePath, "MpCmdRun.exe");
+        var programFilesRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Windows Defender");
+        var direct = Path.Combine(programFilesRoot, "MpCmdRun.exe");
         if (File.Exists(direct)) return direct;
-        var platform = Path.Combine(basePath, "Platform");
-        if (!Directory.Exists(platform)) return null;
-        try { return Directory.EnumerateDirectories(platform).OrderByDescending(Path.GetFileName, StringComparer.OrdinalIgnoreCase).Select(x => Path.Combine(x, "MpCmdRun.exe")).FirstOrDefault(File.Exists); }
+
+        var platformRoots = new[]
+        {
+            Path.Combine(programFilesRoot, "Platform"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "Microsoft", "Windows Defender", "Platform")
+        };
+        try
+        {
+            return platformRoots
+                .Where(Directory.Exists)
+                .SelectMany(root => Directory.EnumerateDirectories(root)
+                    .OrderByDescending(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+                    .Select(folder => Path.Combine(folder, "MpCmdRun.exe")))
+                .FirstOrDefault(File.Exists);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 

@@ -13,11 +13,14 @@ public sealed class FileInventoryService
     public async Task<IReadOnlyList<FileCandidate>> AnalyzeAsync(string root, CancellationToken cancellationToken, IProgress<int>? progress = null)
     {
         if (!Directory.Exists(root)) throw new DirectoryNotFoundException(root);
+        var fullRoot = Path.GetFullPath(root);
+        if ((File.GetAttributes(fullRoot) & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("Корневой каталог инвентаризации не должен быть reparse point.");
         return await Task.Run(() =>
         {
             var found = new List<FileCandidate>();
             var pending = new Stack<string>();
-            pending.Push(Path.GetFullPath(root));
+            pending.Push(fullRoot);
             var visited = 0;
             while (pending.Count > 0)
             {

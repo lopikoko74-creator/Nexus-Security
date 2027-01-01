@@ -128,6 +128,7 @@ public sealed class QuarantineService
                 TryDelete(payloadPath);
                 if (sourceStaged && File.Exists(stagedSource) && !File.Exists(source))
                     File.Move(stagedSource, source);
+                TryAppendFailure(id, "quarantine", "failed-and-rolled-back", source);
             }
             else
             {
@@ -159,6 +160,7 @@ public sealed class QuarantineService
         var directory = Path.GetDirectoryName(destination);
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
             throw new DirectoryNotFoundException("Каталог восстановления не существует.");
+        RejectReparsePoint(directory);
 
         var temp = Path.Combine(directory, "." + Path.GetFileName(destination) + "." + id.ToString("N") + ".restore");
         try

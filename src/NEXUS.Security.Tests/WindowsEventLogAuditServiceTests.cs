@@ -31,6 +31,14 @@ public sealed class WindowsEventLogAuditServiceTests
     }
 
     [Fact]
+    public void PreservesWarningsWhenSecurityLogIsUnavailable()
+    {
+        var snapshot = WindowsEventLogAuditService.ParseJson(
+            """{"Events":[],"Warnings":["Не удалось прочитать Security: Access denied"]}""");
+        Assert.Contains(snapshot.Warnings, x => x.Contains("Security", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void TruncatesOversizedEventMessages()
     {
         var message = new string('x', 2000);

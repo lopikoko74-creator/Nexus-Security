@@ -137,7 +137,7 @@
                 <DockPanel Margin="12">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock Text="Аудит событий Windows" FontSize="19" FontWeight="SemiBold"/>
-                        <TextBlock Text="За последние 7 дней: предупреждения, ошибки и критические события System/Application, а также доступные события Security о неудачных входах, очистке журнала и установке служб. Чтение только локальное; доступ к Security зависит от прав Windows." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <TextBlock Text="За последние 7 дней: предупреждения, ошибки и критические события System/Application, а также доступные события Security о неудачных входах, очистке журнала и установке служб. Чтение только локальное; доступ к Security зависит от прав Windows. События могут содержать имена учётных записей и пути к файлам." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="WindowsEventsRefreshButton" Content="Прочитать журналы" Click="RefreshWindowsEvents_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,8" BorderThickness="0"/>
                             <Button Content="Экспорт JSON" Click="ExportWindowsAuditReport_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" Margin="8,0,0,0" BorderThickness="0"/>

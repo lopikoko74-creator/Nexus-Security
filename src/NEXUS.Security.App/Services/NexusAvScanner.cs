@@ -19,7 +19,7 @@ public sealed class NexusAvScanner
     private sealed record SignatureDatabase(int SchemaVersion, Dictionary<string, string> Sha256);
     private readonly Dictionary<string, string> _signatures = new(StringComparer.OrdinalIgnoreCase);
 
-    public ScanStatistics LastScanStatistics { get; private set; } = new(0, 0, 0);
+    public ScanStatistics LastScanStatistics { get; private set; } = new(0, 0, 0, false);
 
     public NexusAvScanner()
     {
@@ -56,7 +56,7 @@ public sealed class NexusAvScanner
             if ((attributes & FileAttributes.ReparsePoint) != 0)
                 throw new IOException("Сканирование reparse point запрещено.");
             var one = await InspectFileAsync(fullRoot, cancellationToken);
-            LastScanStatistics = new ScanStatistics(1, one is null ? 0 : 1, one is null ? 1 : 0);
+            LastScanStatistics = new ScanStatistics(1, one is null ? 0 : 1, one is null ? 1 : 0, false);
             progress?.Report(100);
             return one is null || one.Severity == FindingSeverity.Info ? [] : [one];
         }
@@ -125,7 +125,7 @@ public sealed class NexusAvScanner
             }
 
             if (truncated) skipped++;
-            LastScanStatistics = new ScanStatistics(files.Count, files.Count - skipped, skipped);
+            LastScanStatistics = new ScanStatistics(files.Count, files.Count - skipped, skipped, truncated);
             progress?.Report(100);
             return (IReadOnlyList<SecurityFinding>)findings
                 .OrderByDescending(x => x.Severity).ToArray();
@@ -188,4 +188,4 @@ public sealed class NexusAvScanner
     }
 }
 
-public sealed record ScanStatistics(int Discovered, int Scanned, int Skipped);
+public sealed record ScanStatistics(int Discovered, int Scanned, int Skipped, bool LimitReached);

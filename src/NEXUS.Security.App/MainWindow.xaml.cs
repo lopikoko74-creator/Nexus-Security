@@ -238,7 +238,7 @@ public partial class MainWindow : Window
             _findingRows.Clear();
             foreach (var finding in findings) _findingRows.Add(finding);
             var stats = _scanner.LastScanStatistics;
-            ScanStatus.Text = $"Завершено: найдено объектов {stats.Discovered}, проверено {stats.Scanned}, пропущено {stats.Skipped}; внимания требуют {_findingRows.Count}. Отсутствие совпадений не гарантирует безопасность.";
+            ScanStatus.Text = $"Завершено: найдено объектов {stats.Discovered}, проверено {stats.Scanned}, пропущено {stats.Skipped}; внимания требуют {_findingRows.Count}." + (stats.LimitReached ? " Достигнут лимит 100 000 файлов." : "") + " Отсутствие совпадений не гарантирует безопасность.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {

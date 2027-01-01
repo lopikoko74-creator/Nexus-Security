@@ -69,7 +69,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         _applicationErrorView = System.Windows.Data.CollectionViewSource.GetDefaultView(_applicationErrorRows);
         _applicationErrorView.Filter = MatchesApplicationErrorFilter;
-        ApplicationErrorsGrid.ItemsSource = _applicationErrorView;\n        ApplicationErrorLogPath.Text = $"Журнал: {App.ErrorAnalyzer.LogPath}";\n        App.ErrorAnalyzer.ErrorRecorded += OnApplicationErrorRecorded;\n        RefreshApplicationErrors();
+        ApplicationErrorsGrid.ItemsSource = _applicationErrorView;
+        ApplicationErrorLogPath.Text = $"Журнал: {App.ErrorAnalyzer.LogPath}";
+        App.ErrorAnalyzer.ErrorRecorded += OnApplicationErrorRecorded;
+        RefreshApplicationErrors();
         _realTimeProtection = new RealTimeProtectionService(_scanner);
         _realTimeProtection.FindingDetected += OnRealtimeFindingDetected;
         _realTimeProtection.StatusChanged += OnRealtimeStatusChanged;

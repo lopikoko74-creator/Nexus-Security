@@ -19,7 +19,7 @@ public sealed class WindowsSecurityAuditReportServiceTests
                 DateTimeOffset.UtcNow,
                 Array.Empty<string>());
             var saved = new WindowsSecurityAuditReportService().Save(
-                path, null, persistence, null,
+                path, persistence, null,
                 [new PersistenceFinding("Задача", "TaskA", "Требует проверки", "Test", "task.exe")]);
 
             Assert.Equal(path, saved);

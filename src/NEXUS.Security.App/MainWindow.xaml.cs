@@ -760,7 +760,6 @@ public partial class MainWindow : Window
     private async Task RunAvScanAsync(string path)
     {
         if (_scanCancellation is not null || string.IsNullOrWhiteSpace(path)) return;
-        if (string.IsNullOrWhiteSpace(path)) return;
         _scanCancellation = new CancellationTokenSource();
         ScanButton.IsEnabled = false;
         ScanCancelButton.IsEnabled = true;

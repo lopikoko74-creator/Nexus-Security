@@ -260,6 +260,7 @@
                         <TextBlock Text="Элементы автозагрузки" FontSize="18" FontWeight="SemiBold"/>
                         <TextBlock Text="Только просмотр. Наличие записи не означает заражение. Отключение пока не выполняется." Foreground="#AAB8C6" Margin="0,5,0,8"/>
                         <Button Content="Проверить автозагрузку" Click="LoadStartup_Click" HorizontalAlignment="Left" Background="#263647" Foreground="#EAF0F6" Padding="13,8" BorderThickness="0"/>
+                        <TextBlock x:Name="StartupWarningsText" TextWrapping="Wrap" Foreground="#F0B66D" Margin="0,7,0,0"/>
                     </StackPanel>
                     <DataGrid x:Name="StartupGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
                         <DataGrid.Columns>

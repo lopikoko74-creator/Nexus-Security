@@ -10,7 +10,19 @@
 - The current app does not intentionally upload reports or telemetry.
 - Local records can contain personal data: Windows account names in paths, process and application names, file paths, SIDs, event-log messages and diagnostic exception details.
 - NEXUS AV is an early independent scanner, not a certified antivirus or a guaranteed endpoint-protection product.
-- Microsoft Defender integration has been removed. The product must not claim to scan through or depend on Defender.
+- Microsoft Defender integration has been removed. The product does not use Defender as its scanning engine or required dependency.
+
+## Engineering verification status
+
+- [x] GitHub Actions Build #46 completed successfully for commit `5475d3cee62e207ae63af2188e44447c69337984`.
+- [x] Restore, Release build, test run and portable win-x64 publish passed in CI.
+- [x] 57 automated tests passed in CI.
+- [ ] Physical Windows 10/11 runtime validation of the UI and security-sensitive operations.
+- [ ] Build and verify the Inno Setup installer on Windows.
+- [ ] Clean install, upgrade, uninstall and user-data retention checks.
+- [ ] Accessibility, keyboard navigation, scaling and contrast review.
+- [ ] Resolve or document the remaining `SYSLIB0057` warning in Authenticode certificate metadata extraction.
+- [ ] Configure production Authenticode signing with a genuine publisher certificate.
 
 ## EU data protection (GDPR), if applicable
 
@@ -24,7 +36,7 @@
 
 GDPR duties depend on who determines the purposes and means of processing and whether personal data is processed in the developer's activities. Local-only processing with no developer access is materially different from collecting telemetry or support uploads; do not assume the same legal role in both cases.
 
-## EU Cyber Resilience Act (CRA), if the product is placed on the EU market
+## EU Cyber Resilience Act (CRA), if applicable
 
 - [ ] Determine whether the distribution model makes the publisher a manufacturer of a product with digital elements and whether any open-source exemption or special rule applies.
 - [ ] Record a product cybersecurity risk assessment and a component/dependency inventory.
@@ -58,7 +70,9 @@ GDPR duties depend on who determines the purposes and means of processing and wh
 | CRA scope and reporting process | Not assessed for final distribution model |
 | Windows install/upgrade/uninstall validation | Not yet run |
 | Accessibility review | Not yet run |
-| Build, tests and runtime verification | Pending after code audit |
+| CI build and tests | Passed: Build #46, 57 tests |
+| Physical Windows runtime verification | Pending |
+| Inno Setup packaging | Script prepared; actual installer build pending |
 
 ## Official references
 

@@ -15,11 +15,12 @@ public sealed class WindowsPersistenceInventoryService
     public const int MaxServices = 3000;
     public const int MaxDrivers = 3000;
     private const string InventoryCommand =
-        "$ErrorActionPreference='SilentlyContinue'; " +
-        "$tasks=@(Get-ScheduledTask | Select-Object -First 5000 | ForEach-Object { [pscustomobject]@{Name=$_.TaskName;TaskPath=$_.TaskPath;State=[string]$_.State;Author=$_.Author;Description=$_.Description;ActionCommand=(($_.Actions | ForEach-Object { ([string]$_.Execute + ' ' + [string]$_.Arguments) }) -join ' | ')} }); " +
-        "$services=@(Get-CimInstance Win32_Service | Select-Object -First 3000 | ForEach-Object { [pscustomobject]@{Name=$_.Name;DisplayName=$_.DisplayName;State=$_.State;StartMode=$_.StartMode;StartName=$_.StartName;ImagePath=$_.PathName;ProcessId=$_.ProcessId} }); " +
-        "$drivers=@(Get-CimInstance Win32_SystemDriver | Select-Object -First 3000 | ForEach-Object { [pscustomobject]@{Name=$_.Name;DisplayName=$_.DisplayName;State=$_.State;StartMode=$_.StartMode;ImagePath=$_.PathName;ServiceType=$_.ServiceType} }); " +
-        "[pscustomobject]@{Tasks=$tasks;Services=$services;Drivers=$drivers} | ConvertTo-Json -Depth 4 -Compress";
+        "$OutputEncoding=[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false); " +
+        "$ErrorActionPreference='Stop'; $warnings=@(); $tasks=@(); $services=@(); $drivers=@(); " +
+        "try { $tasks=@(Get-ScheduledTask -ErrorAction Stop | Select-Object -First 5000 | ForEach-Object { [pscustomobject]@{Name=$_.TaskName;TaskPath=$_.TaskPath;State=[string]$_.State;Author=$_.Author;Description=$_.Description;ActionCommand=(($_.Actions | ForEach-Object { ([string]$_.Execute + ' ' + [string]$_.Arguments) }) -join ' | ')} }) } catch { $warnings += ('Не удалось прочитать задачи: '+$_.Exception.Message) }; " +
+        "try { $services=@(Get-CimInstance Win32_Service -ErrorAction Stop | Select-Object -First 3000 | ForEach-Object { [pscustomobject]@{Name=$_.Name;DisplayName=$_.DisplayName;State=$_.State;StartMode=$_.StartMode;StartName=$_.StartName;ImagePath=$_.PathName;ProcessId=$_.ProcessId} }) } catch { $warnings += ('Не удалось прочитать службы: '+$_.Exception.Message) }; " +
+        "try { $drivers=@(Get-CimInstance Win32_SystemDriver -ErrorAction Stop | Select-Object -First 3000 | ForEach-Object { [pscustomobject]@{Name=$_.Name;DisplayName=$_.DisplayName;State=$_.State;StartMode=$_.StartMode;ImagePath=$_.PathName;ServiceType=$_.ServiceType} }) } catch { $warnings += ('Не удалось прочитать драйверы: '+$_.Exception.Message) }; " +
+        "[pscustomobject]@{Tasks=$tasks;Services=$services;Drivers=$drivers;Warnings=@($warnings)} | ConvertTo-Json -Depth 4 -Compress";
 
     public async Task<WindowsPersistenceSnapshot> CaptureAsync(CancellationToken cancellationToken = default)
     {
@@ -29,7 +30,7 @@ public sealed class WindowsPersistenceInventoryService
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(45));
         using var process = new Process();
-        process.StartInfo = new ProcessStartInfo { FileName = powershell, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System) };
+        process.StartInfo = new ProcessStartInfo { FileName = powershell, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System) };
         process.StartInfo.ArgumentList.Add("-NoProfile");
         process.StartInfo.ArgumentList.Add("-NonInteractive");
         process.StartInfo.ArgumentList.Add("-Command");

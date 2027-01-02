@@ -851,6 +851,14 @@ public partial class MainWindow : Window
     {
         _monitorCancellation?.Cancel();
         _scanCancellation?.Cancel();
+        if (_gameMode.IsEnabled)
+        {
+            try { _gameMode.Disable(); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
+            {
+                App.ErrorAnalyzer.Record(ex, "Восстановление схемы питания при закрытии NEXUS");
+            }
+        }
         _realTimeProtection.FindingDetected -= OnRealtimeFindingDetected;
         _realTimeProtection.StatusChanged -= OnRealtimeStatusChanged;
         _realTimeProtection.Dispose();

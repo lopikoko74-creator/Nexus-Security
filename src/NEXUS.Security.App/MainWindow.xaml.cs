@@ -511,7 +511,12 @@ public partial class MainWindow : Window
             QuickDiagnosticsStatus.Text = "Идёт наблюдение за процессами (30 секунд) и локальное сканирование профиля…";
             TryAudit("diagnostics.full", "started", "scope=user-profile; process-monitor=30s; applications; startup; persistence; event-logs");
             await Task.WhenAll(inventoryTasks, RunProcessMonitorAsync(), RunAvScanAsync(profilePath));
-            QuickDiagnosticsStatus.Text = $"Диагностика завершена. Программ: {_appRows.Count}; элементов автозагрузки: {_startupRows.Count}; событий Windows: {_eventRows.Count}; снимков процессов: {_monitorSnapshots.Count}; находок NEXUS AV: {_findingRows.Count}. Это не гарантия отсутствия вредоносного ПО.";
+            var inventoryWarnings = new[]
+            {
+                PersistenceStatus.Text.StartsWith("Инвентаризация не завершена", StringComparison.OrdinalIgnoreCase),
+                WindowsEventsStatus.Text.StartsWith("Чтение журналов не завершено", StringComparison.OrdinalIgnoreCase)
+            }.Count(x => x);
+            QuickDiagnosticsStatus.Text = $"Диагностика завершена. Программ: {_appRows.Count}; автозагрузка: {_startupRows.Count}; задач: {_taskRows.Count}; служб: {_serviceRows.Count}; драйверов: {_driverRows.Count}; событий Windows: {_eventRows.Count}; снимков процессов: {_monitorSnapshots.Count}; находок NEXUS AV: {_findingRows.Count}; ошибок инвентаризации: {inventoryWarnings}. Это не гарантия отсутствия вредоносного ПО.";
             TryAudit("diagnostics.full", "completed", $"applications={_appRows.Count}; startup={_startupRows.Count}; events={_eventRows.Count}; process-snapshots={_monitorSnapshots.Count}; av-findings={_findingRows.Count}");
         }
         catch (Exception ex)

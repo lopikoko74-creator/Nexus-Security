@@ -1009,7 +1009,7 @@ public partial class MainWindow : Window
         try
         {
             var path = _auditReport.Save(dialog.FileName, _lastPersistenceSnapshot,
-                _lastEventSnapshot, _persistenceFindingRows.ToArray());
+                _lastEventSnapshot, _persistenceFindingRows.ToArray(), _startupRows.ToArray());
             WindowsEventsStatus.Text = $"Отчёт сохранён: {path}";
             TryAudit("report.windows.export", "completed", path);
         }
@@ -1074,6 +1074,7 @@ public partial class MainWindow : Window
                                    System.ComponentModel.Win32Exception or System.Text.Json.JsonException or
                                    PlatformNotSupportedException or OperationCanceledException)
         {
+            _lastEventSnapshot = null;
             App.ErrorAnalyzer.Record(ex, "Чтение журналов Windows");
             WindowsEventsStatus.Text = $"Чтение журналов не завершено: {ex.Message}";
         }
@@ -1111,6 +1112,7 @@ public partial class MainWindow : Window
                                    System.ComponentModel.Win32Exception or System.Text.Json.JsonException or
                                    PlatformNotSupportedException or OperationCanceledException)
         {
+            _lastPersistenceSnapshot = null;
             App.ErrorAnalyzer.Record(ex, "Инвентаризация Windows");
             PersistenceStatus.Text = $"Инвентаризация не завершена: {ex.Message}";
         }

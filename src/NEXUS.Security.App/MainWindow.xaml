@@ -126,6 +126,9 @@
                                 <Button Content="PE-анализ" Tag="5" Click="NavigateToTab_Click" Margin="0,0,8,7" Padding="12,7"/>
                                 <Button Content="Журналы Windows" Tag="6" Click="NavigateToTab_Click" Margin="0,0,8,7" Padding="12,7"/>
                                 <Button Content="Диагностика ошибок" Tag="8" Click="NavigateToTab_Click" Margin="0,0,8,7" Padding="12,7"/>
+                                <Button x:Name="QuickDiagnosticsButton" Content="⚡  Полная проверка ПК" Click="QuickDiagnostics_Click" Background="#246B55" BorderBrush="#55E0AC" Foreground="#FFFFFF" FontWeight="Bold" Margin="0,8,8,7" Padding="15,10"/>
+                                <Button x:Name="GameModeButton" Content="🎮  Игровой режим: включить" Click="GameMode_Click" Background="#31547A" BorderBrush="#4C83B8" Foreground="#FFFFFF" FontWeight="Bold" Margin="0,8,8,7" Padding="15,10"/>
+                                <TextBlock x:Name="QuickDiagnosticsStatus" Text="Полная проверка соберёт сведения, просканирует профиль пользователя и проанализирует нагрузку." Foreground="#91A2B4" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,8,0,7"/>
                             </WrapPanel>
                         </StackPanel>
                         <Grid Grid.Row="4">

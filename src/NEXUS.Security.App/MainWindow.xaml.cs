@@ -100,9 +100,13 @@ public partial class MainWindow : Window
 
 
     // Search and category filters operate on the existing local collection view only.
-    private static void ApplyGridSearch(System.Windows.Controls.DataGrid grid, string query, string field, string selected,
+    private static void ApplyGridSearch(System.Windows.Controls.DataGrid? grid, string query, string field, string selected,
         string secondaryField = "", string secondarySelected = "")
     {
+        // WPF can raise ComboBox.SelectionChanged while InitializeComponent is still
+        // constructing the visual tree, before the corresponding DataGrid is assigned.
+        // Ignore this early event; the default filter is "Все ...", so no state is lost.
+        if (grid?.ItemsSource is null) return;
         var view = System.Windows.Data.CollectionViewSource.GetDefaultView(grid.ItemsSource);
         if (view is null) return;
         var normalized = query.Trim();

@@ -159,5 +159,5 @@ if ($verifiedManifest.installer.sha256 -ne $verifiedInstallerHash -or
     throw "Installer metadata or checksum verification failed."
 }
 Write-Host "Release metadata verification: passed"
-& (Join-Path $PSScriptRoot "verify-release.ps1") -ManifestPath $manifestPath
+& (Join-Path $PSScriptRoot "verify-release.ps1") -ManifestPath $manifestPath -ApplicationPath $exe
 if ($LASTEXITCODE -ne 0) { throw "Independent release verification failed." }

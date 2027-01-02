@@ -12,6 +12,7 @@ public sealed class WindowsEventLogAuditService
     public const int MaxEventsPerLog = 250;
     public const int MaxMessageLength = 1200;
     private const string AuditCommand =
+        "$OutputEncoding=[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false); " +
         "$ErrorActionPreference='SilentlyContinue'; $since=(Get-Date).AddDays(-7); " +
         "$items=@(); $warnings=@(); " +
         "foreach($log in @('System','Application')) { " +
@@ -28,7 +29,7 @@ public sealed class WindowsEventLogAuditService
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(35));
         using var process = new Process();
-        process.StartInfo = new ProcessStartInfo { FileName = powershell, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System) };
+        process.StartInfo = new ProcessStartInfo { FileName = powershell, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System) };
         process.StartInfo.ArgumentList.Add("-NoProfile");
         process.StartInfo.ArgumentList.Add("-NonInteractive");
         process.StartInfo.ArgumentList.Add("-Command");

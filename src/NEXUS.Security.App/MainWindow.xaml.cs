@@ -763,9 +763,9 @@ public partial class MainWindow : Window
         StatusText.Text = _lastStartupSnapshot.Warnings.Count == 0
             ? $"Элементов автозагрузки: {_startupRows.Count}. Только просмотр."
             : $"Элементов автозагрузки: {_startupRows.Count}. Не удалось прочитать источников: {_lastStartupSnapshot.Warnings.Count}.";
-        if (_lastStartupSnapshot.Warnings.Count > 0)
-            MessageBox.Show(this, string.Join(Environment.NewLine, _lastStartupSnapshot.Warnings),
-                "NEXUS Security — неполная проверка автозагрузки", MessageBoxButton.OK, MessageBoxImage.Warning);
+        StartupWarningsText.Text = _lastStartupSnapshot.Warnings.Count == 0
+            ? string.Empty
+            : "Неполная проверка:\n" + string.Join(Environment.NewLine, _lastStartupSnapshot.Warnings);
     }
 
     private async void ScanFolder_Click(object sender, RoutedEventArgs e) => await RunAvScanAsync(ScanPathBox.Text.Trim());

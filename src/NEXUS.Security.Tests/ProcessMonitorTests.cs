@@ -39,4 +39,27 @@ public sealed class ProcessMonitorTests
         Assert.NotNull(second);
         Assert.All(second, sample => Assert.InRange(sample.CpuPercent, 0d, 100d));
     }
+
+    [Fact]
+    public async Task Capture_ConcurrentCallsAreSerializedAndReturnConsistentSnapshots()
+    {
+        var monitor = new ProcessMonitor();
+
+        var captures = await Task.WhenAll(
+            Task.Run(monitor.Capture),
+            Task.Run(monitor.Capture),
+            Task.Run(monitor.Capture),
+            Task.Run(monitor.Capture));
+
+        Assert.Equal(4, captures.Length);
+        foreach (var samples in captures)
+        {
+            Assert.Equal(samples.Count, samples.Select(x => x.ProcessId).Distinct().Count());
+            Assert.All(samples, sample =>
+            {
+                Assert.True(sample.ProcessId > 0);
+                Assert.InRange(sample.CpuPercent, 0d, 100d);
+            });
+        }
+    }
 }

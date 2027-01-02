@@ -39,6 +39,15 @@ public sealed class WindowsPersistenceInventoryServiceTests
     }
 
     [Fact]
+    public void PreservesPartialInventoryWarnings()
+    {
+        var snapshot = WindowsPersistenceInventoryService.ParseJson(
+            """{"Tasks":[],"Services":[],"Drivers":[],"Warnings":["Не удалось прочитать службы"]}""");
+
+        Assert.Contains("Не удалось прочитать службы", snapshot.Warnings);
+    }
+
+    [Fact]
     public void RejectsNonObjectRoot()
     {
         Assert.Throws<System.IO.InvalidDataException>(() =>

@@ -504,15 +504,15 @@ public partial class MainWindow : Window
             RefreshPersistenceInventory_Click(this, new RoutedEventArgs());
             RefreshWindowsEvents_Click(this, new RoutedEventArgs());
 
-            // Run the existing 30-second process observer and local AV scanner,
-            // using the current user's profile as the default scan scope.
-            MonitorButton_Click(this, new RoutedEventArgs());
-            ScanPathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            ScanFolder_Click(this, new RoutedEventArgs());
-
-            QuickDiagnosticsStatus.Text = "Сбор запущен: процессы (30 секунд), автозагрузка, службы/задачи, журналы Windows и локальное AV-сканирование профиля. Результаты появятся в соответствующих разделах.";
+            // Await both long-running operations so the one-click action does not
+            // report completion while its process monitor or AV scan is still running.
+            var profilePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            ScanPathBox.Text = profilePath;
+            QuickDiagnosticsStatus.Text = "Идёт наблюдение за процессами (30 секунд) и локальное сканирование профиля…";
             TryAudit("diagnostics.full", "started", "scope=user-profile; process-monitor=30s; applications; startup; persistence; event-logs");
-            await Task.Delay(500);
+            await Task.WhenAll(RunProcessMonitorAsync(), RunAvScanAsync(profilePath));
+            QuickDiagnosticsStatus.Text = $"Диагностика завершена. Программ: {_appRows.Count}; элементов автозагрузки: {_startupRows.Count}; событий Windows: {_eventRows.Count}; снимков процессов: {_monitorSnapshots.Count}; находок NEXUS AV: {_findingRows.Count}. Это не гарантия отсутствия вредоносного ПО.";
+            TryAudit("diagnostics.full", "completed", $"applications={_appRows.Count}; startup={_startupRows.Count}; events={_eventRows.Count}; process-snapshots={_monitorSnapshots.Count}; av-findings={_findingRows.Count}");
         }
         catch (Exception ex)
         {
@@ -572,7 +572,9 @@ public partial class MainWindow : Window
         StatusText.Text = $"Обновлено: {DateTime.Now:HH:mm:ss}";
     }
 
-    private async void MonitorButton_Click(object sender, RoutedEventArgs e)
+    private async void MonitorButton_Click(object sender, RoutedEventArgs e) => await RunProcessMonitorAsync();
+
+    private async Task RunProcessMonitorAsync()
     {
         if (_monitorCancellation is not null) return;
         _monitorCancellation = new CancellationTokenSource();
@@ -753,10 +755,11 @@ public partial class MainWindow : Window
         StatusText.Text = $"Элементов автозагрузки: {_startupRows.Count}. Только просмотр.";
     }
 
-    private async void ScanFolder_Click(object sender, RoutedEventArgs e)
+    private async void ScanFolder_Click(object sender, RoutedEventArgs e) => await RunAvScanAsync(ScanPathBox.Text.Trim());
+
+    private async Task RunAvScanAsync(string path)
     {
-        if (_scanCancellation is not null) return;
-        var path = ScanPathBox.Text.Trim();
+        if (_scanCancellation is not null || string.IsNullOrWhiteSpace(path)) return;
         if (string.IsNullOrWhiteSpace(path)) return;
         _scanCancellation = new CancellationTokenSource();
         ScanButton.IsEnabled = false;

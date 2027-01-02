@@ -12,6 +12,11 @@ public sealed class ApplicationErrorAnalyzer
 {
     private const int MaximumLogBytes = 5 * 1024 * 1024;
     private const int MaximumRecentRecords = 250;
+    private const int MaximumStageLength = 256;
+    private const int MaximumMessageLength = 4096;
+    private const int MaximumSourceLength = 512;
+    private const int MaximumPathLength = 4096;
+    private const int MaximumDetailsLength = 32 * 1024;
     private readonly object _sync = new();
 
     public ApplicationErrorAnalyzer(string? logPath = null) => LogPath = string.IsNullOrWhiteSpace(logPath)
@@ -37,10 +42,13 @@ public sealed class ApplicationErrorAnalyzer
         var source = root.TargetSite is null ? root.Source ?? "Источник не определён"
             : $"{root.TargetSite.DeclaringType?.FullName}.{root.TargetSite.Name}";
         var record = new ApplicationErrorRecord(DateTimeOffset.UtcNow,
-            string.IsNullOrWhiteSpace(stage) ? "Неизвестный этап" : stage,
+            Limit(string.IsNullOrWhiteSpace(stage) ? "Неизвестный этап" : stage, MaximumStageLength),
             fatal ? "Критическая" : "Ошибка", category, root.GetType().FullName ?? root.GetType().Name,
-            string.IsNullOrWhiteSpace(root.Message) ? "Сообщение исключения отсутствует." : root.Message,
-            action, source, filePath, BuildDetails(exception));
+            Limit(string.IsNullOrWhiteSpace(root.Message) ? "Сообщение исключения отсутствует." : root.Message,
+                MaximumMessageLength),
+            action, Limit(source, MaximumSourceLength),
+            filePath is null ? null : Limit(filePath, MaximumPathLength),
+            Limit(BuildDetails(exception), MaximumDetailsLength));
         try
         {
             lock (_sync)
@@ -98,6 +106,9 @@ public sealed class ApplicationErrorAnalyzer
         OutOfMemoryException => ("Недостаточно памяти", "Закрой лишние приложения и повтори операцию."),
         _ => ("Необработанная ошибка", "Сохрани стек вызовов и проверь указанную первопричину.")
     };
+
+    private static string Limit(string value, int maximumLength) =>
+        value.Length <= maximumLength ? value : value[..maximumLength] + " …[обрезано]";
 
     private static string BuildDetails(Exception exception)
     {

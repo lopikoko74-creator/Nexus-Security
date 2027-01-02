@@ -8,7 +8,8 @@ public sealed record WindowsSecurityAuditReport(
     WindowsPersistenceSnapshot? Persistence,
     WindowsEventAuditSnapshot? EventLogs,
     IReadOnlyList<PersistenceFinding> PersistenceFindings,
-    IReadOnlyList<StartupEntry> StartupEntries);
+    IReadOnlyList<StartupEntry> StartupEntries,
+    IReadOnlyList<string> StartupWarnings);
 
 /// <summary>Explicit local JSON export for Windows audit results.</summary>
 public sealed class WindowsSecurityAuditReportService
@@ -25,7 +26,8 @@ public sealed class WindowsSecurityAuditReportService
         WindowsPersistenceSnapshot? persistence,
         WindowsEventAuditSnapshot? eventLogs,
         IReadOnlyList<PersistenceFinding>? findings = null,
-        IReadOnlyList<StartupEntry>? startupEntries = null)
+        IReadOnlyList<StartupEntry>? startupEntries = null,
+        IReadOnlyList<string>? startupWarnings = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(destination);
         var fullPath = Path.GetFullPath(destination);
@@ -41,7 +43,8 @@ public sealed class WindowsSecurityAuditReportService
             persistence,
             eventLogs,
             findings ?? Array.Empty<PersistenceFinding>(),
-            startupEntries ?? Array.Empty<StartupEntry>());
+            startupEntries ?? Array.Empty<StartupEntry>(),
+            startupWarnings ?? Array.Empty<string>());
         var bytes = JsonSerializer.SerializeToUtf8Bytes(report, Options);
         if (bytes.Length > MaxReportBytes)
             throw new InvalidDataException($"Отчёт превышает лимит {MaxReportBytes} байт.");

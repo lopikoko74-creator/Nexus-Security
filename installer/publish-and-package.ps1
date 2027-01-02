@@ -19,7 +19,10 @@ if (-not (Test-Path -LiteralPath $iss -PathType Leaf)) { throw "Inno Setup scrip
 $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
 if (-not $dotnet) { throw ".NET SDK 10 is required." }
 $dotnetVersion = (& $dotnet.Source --version).Trim()
-if ($LASTEXITCODE -ne 0 -or $dotnetVersion -notmatch "^10\.") { throw ".NET SDK 10 is required. Detected: $dotnetVersion" }
+$dotnetMajor = 0
+if ($LASTEXITCODE -ne 0 -or -not [int]::TryParse(($dotnetVersion -split '\\.')[0], [ref]$dotnetMajor) -or $dotnetMajor -lt 10) {
+    throw ".NET SDK 10 or newer is required. Detected: $dotnetVersion"
+}
 
 $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
 if ($iscc) { $compiler = $iscc.Source }

@@ -18,7 +18,6 @@ public sealed class ProcessMonitor
         lock (_sync)
         {
             var now = DateTimeOffset.UtcNow;
-            var timestamp = Stopwatch.GetTimestamp();
             var samples = new List<ProcessSample>();
             var liveIds = new HashSet<int>();
 
@@ -31,6 +30,9 @@ public sealed class ProcessMonitor
                         var id = process.Id;
                         liveIds.Add(id);
                         var cpuTicks = process.TotalProcessorTime.Ticks;
+                        // Timestamp each process after reading its CPU counter so slow enumeration
+                        // does not bias later samples with an artificially short interval.
+                        var timestamp = Stopwatch.GetTimestamp();
                         var cpuPercent = 0d;
 
                         if (_previous.TryGetValue(id, out var previous))

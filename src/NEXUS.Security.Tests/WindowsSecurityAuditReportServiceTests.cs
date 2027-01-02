@@ -18,15 +18,18 @@ public sealed class WindowsSecurityAuditReportServiceTests
                 Array.Empty<WindowsDriverEntry>(),
                 DateTimeOffset.UtcNow,
                 Array.Empty<string>());
+            var startup = new[] { new StartupEntry("Updater", "C:\\Program Files\\Vendor\\updater.exe", "Автозагрузка пользователя", false) };
             var saved = new WindowsSecurityAuditReportService().Save(
                 path, persistence, null,
-                [new PersistenceFinding("Задача", "TaskA", "Требует проверки", "Test", "task.exe")]);
+                [new PersistenceFinding("Задача", "TaskA", "Требует проверки", "Test", "task.exe")], startup);
 
             Assert.Equal(path, saved);
             Assert.True(File.Exists(path));
             var json = File.ReadAllText(path);
             Assert.Contains("NEXUS Security", json);
             Assert.Contains("TaskA", json);
+            Assert.Contains("StartupEntries", json);
+            Assert.Contains("updater.exe", json);
         }
         finally
         {

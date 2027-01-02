@@ -7,7 +7,8 @@ public sealed record WindowsSecurityAuditReport(
     string Product,
     WindowsPersistenceSnapshot? Persistence,
     WindowsEventAuditSnapshot? EventLogs,
-    IReadOnlyList<PersistenceFinding> PersistenceFindings);
+    IReadOnlyList<PersistenceFinding> PersistenceFindings,
+    IReadOnlyList<StartupEntry> StartupEntries);
 
 /// <summary>Explicit local JSON export for Windows audit results.</summary>
 public sealed class WindowsSecurityAuditReportService
@@ -23,7 +24,8 @@ public sealed class WindowsSecurityAuditReportService
         string destination,
         WindowsPersistenceSnapshot? persistence,
         WindowsEventAuditSnapshot? eventLogs,
-        IReadOnlyList<PersistenceFinding>? findings = null)
+        IReadOnlyList<PersistenceFinding>? findings = null,
+        IReadOnlyList<StartupEntry>? startupEntries = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(destination);
         var fullPath = Path.GetFullPath(destination);
@@ -38,7 +40,8 @@ public sealed class WindowsSecurityAuditReportService
             "NEXUS Security",
             persistence,
             eventLogs,
-            findings ?? Array.Empty<PersistenceFinding>());
+            findings ?? Array.Empty<PersistenceFinding>(),
+            startupEntries ?? Array.Empty<StartupEntry>());
         var bytes = JsonSerializer.SerializeToUtf8Bytes(report, Options);
         if (bytes.Length > MaxReportBytes)
             throw new InvalidDataException($"Отчёт превышает лимит {MaxReportBytes} байт.");

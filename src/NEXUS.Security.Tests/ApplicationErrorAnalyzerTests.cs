@@ -1,0 +1,64 @@
+using NEXUS.Security.Services;
+
+namespace NEXUS.Security.Tests;
+
+public sealed class ApplicationErrorAnalyzerTests : IDisposable
+{
+    private readonly string _directory = Path.Combine(Path.GetTempPath(), "NexusErrorTests", Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public void Record_PersistsClassifiedErrorAndRaisesEvent()
+    {
+        var analyzer = new ApplicationErrorAnalyzer(Path.Combine(_directory, "errors.jsonl"));
+        ApplicationErrorRecord? observed = null;
+        analyzer.ErrorRecorded += (_, record) => observed = record;
+
+        var record = analyzer.Record(
+            new FileNotFoundException("Missing test component.", @"C:\NexusTest\missing.dll"),
+            "Тест запуска");
+
+        Assert.NotNull(observed);
+        Assert.Equal(record, observed);
+        Assert.Equal("Не найден файл", record.Category);
+        Assert.Equal(@"C:\NexusTest\missing.dll", record.FilePath);
+        var persisted = Assert.Single(analyzer.ReadRecent());
+        Assert.Equal(record.Message, persisted.Message);
+        Assert.Equal(record.Stage, persisted.Stage);
+    }
+
+    [Fact]
+    public void ReadRecent_SkipsMalformedLinesAndKeepsValidRecords()
+    {
+        var logPath = Path.Combine(_directory, "errors.jsonl");
+        var analyzer = new ApplicationErrorAnalyzer(logPath);
+        analyzer.Record(new IOException("Disk unavailable."), "Тест");
+        File.AppendAllText(logPath, "{broken-json" + Environment.NewLine);
+
+        var records = analyzer.ReadRecent();
+
+        var record = Assert.Single(records);
+        Assert.Equal("Ошибка ввода-вывода", record.Category);
+    }
+
+    [Fact]
+    public void Record_UsesFallbackStageWhenStageIsBlank()
+    {
+        var analyzer = new ApplicationErrorAnalyzer(Path.Combine(_directory, "errors.jsonl"));
+
+        var record = analyzer.Record(new InvalidOperationException("Invalid state."), " ");
+
+        Assert.Equal("Неизвестный этап", record.Stage);
+        Assert.Equal("Необработанная ошибка", record.Category);
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            if (Directory.Exists(_directory))
+                Directory.Delete(_directory, recursive: true);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+}

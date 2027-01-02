@@ -71,7 +71,12 @@ public sealed class WindowsPersistenceInventoryService
         var tasks = ReadArray(root, "Tasks").Take(MaxTasks).Select(x => new ScheduledTaskEntry(Text(x, "Name"), Text(x, "TaskPath"), Text(x, "State"), NullableText(x, "Author"), NullableText(x, "Description"), NullableText(x, "ActionCommand"))).ToArray();
         var services = ReadArray(root, "Services").Take(MaxServices).Select(x => new WindowsServiceEntry(Text(x, "Name"), Text(x, "DisplayName"), Text(x, "State"), Text(x, "StartMode"), NullableText(x, "StartName"), NullableText(x, "ImagePath"), Integer(x, "ProcessId"))).ToArray();
         var drivers = ReadArray(root, "Drivers").Take(MaxDrivers).Select(x => new WindowsDriverEntry(Text(x, "Name"), Text(x, "DisplayName"), Text(x, "State"), Text(x, "StartMode"), NullableText(x, "ImagePath"), Text(x, "ServiceType"))).ToArray();
-        return new(tasks, services, drivers, DateTimeOffset.UtcNow, warnings ?? Array.Empty<string>());
+        var allWarnings = new List<string>(warnings ?? Array.Empty<string>());
+        if (root.TryGetProperty("Warnings", out var rawWarnings) && rawWarnings.ValueKind == JsonValueKind.Array)
+            foreach (var warning in rawWarnings.EnumerateArray())
+                if (warning.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(warning.GetString()))
+                    allWarnings.Add(warning.GetString()!);
+        return new(tasks, services, drivers, DateTimeOffset.UtcNow, allWarnings);
     }
 
     private static IEnumerable<JsonElement> ReadArray(JsonElement root, string name)

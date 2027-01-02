@@ -405,19 +405,37 @@ public partial class MainWindow : Window
         ApplySignatureFilters();
     }
 
-    private void QuarantineSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
+    private void QuarantineSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
         ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text, "SizeBytes", SelectedFilter(QuarantineSizeFilter), "QuarantineAge", SelectedFilter(QuarantineAgeFilter));
-    private void QuarantineSizeFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+    }
+    private void QuarantineSizeFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
         ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text, "SizeBytes", SelectedFilter(QuarantineSizeFilter), "QuarantineAge", SelectedFilter(QuarantineAgeFilter));
-    private void QuarantineAgeFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+    }
+    private void QuarantineAgeFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
         ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text, "SizeBytes", SelectedFilter(QuarantineSizeFilter), "QuarantineAge", SelectedFilter(QuarantineAgeFilter));
+    }
 
-    private void ActionAuditSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
+    private void ActionAuditSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
         ApplyGridSearch(ActionAuditGrid, ActionAuditSearchBox.Text, "Outcome", SelectedFilter(ActionAuditOutcomeFilter), "ActionCategory", SelectedFilter(ActionAuditCategoryFilter));
-    private void ActionAuditOutcomeFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+    }
+    private void ActionAuditOutcomeFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
         ApplyGridSearch(ActionAuditGrid, ActionAuditSearchBox.Text, "Outcome", SelectedFilter(ActionAuditOutcomeFilter), "ActionCategory", SelectedFilter(ActionAuditCategoryFilter));
-    private void ActionAuditCategoryFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+    }
+    private void ActionAuditCategoryFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
         ApplyGridSearch(ActionAuditGrid, ActionAuditSearchBox.Text, "Outcome", SelectedFilter(ActionAuditOutcomeFilter), "ActionCategory", SelectedFilter(ActionAuditCategoryFilter));
+    }
 
     private void PeGrid_Export_Click(object sender, RoutedEventArgs e) => ExportFilteredGrid_Click(PeGrid, PeStatus, "Экспорт результатов PE-анализа", "NEXUS-PE");
     private void WindowsEventsGrid_Export_Click(object sender, RoutedEventArgs e) => ExportFilteredGrid_Click(WindowsEventsGrid, WindowsEventsStatus, "Экспорт событий Windows", "NEXUS-Windows-Events");
@@ -1475,12 +1493,14 @@ public partial class MainWindow : Window
 
     private void ApplicationErrorSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {
+        if (!IsLoaded) return;
         _applicationErrorSearch = ApplicationErrorSearchBox.Text.Trim();
         ApplyApplicationErrorFilter();
     }
 
     private void ApplicationErrorSeverity_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
+        if (!IsLoaded) return;
         if (ApplicationErrorSeverityFilter.SelectedItem is System.Windows.Controls.ComboBoxItem item &&
             item.Content is string value)
             _applicationErrorSeverity = value;

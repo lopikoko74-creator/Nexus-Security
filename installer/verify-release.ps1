@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory = $true)]
     [ValidateNotNullOrEmpty()]
-    [string]$ManifestPath
+    [string]$ManifestPath,
+    [string]$ApplicationPath
 )
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
@@ -38,7 +39,17 @@ function Assert-Artifact([object]$Record, [string]$Label) {
     return $path
 }
 
-$appPath = Assert-Artifact $manifest.application "Application"
+$appPath = if ([string]::IsNullOrWhiteSpace($ApplicationPath)) {
+    Assert-Artifact $manifest.application "Application"
+} else {
+    $resolvedApplicationPath = (Resolve-Path -LiteralPath $ApplicationPath -ErrorAction Stop).Path
+    if (-not (Test-Path -LiteralPath $resolvedApplicationPath -PathType Leaf)) { throw "Application artifact is missing: $resolvedApplicationPath" }
+    $applicationItem = Get-Item -LiteralPath $resolvedApplicationPath
+    if ($applicationItem.Length -ne [long]$manifest.application.sizeBytes) { throw "Application size mismatch." }
+    $applicationHash = (Get-FileHash -LiteralPath $resolvedApplicationPath -Algorithm SHA256).Hash
+    if ($applicationHash -cne [string]$manifest.application.sha256) { throw "Application SHA-256 mismatch." }
+    $resolvedApplicationPath
+}
 $installerPath = Assert-Artifact $manifest.installer "Installer"
 if ($manifest.application.file -cne "NEXUS.Security.exe" -or
     $manifest.installer.file -cne "NEXUS-Security-Setup-$($manifest.version)-x64.exe") {

@@ -14,6 +14,7 @@ namespace NEXUS.Security;
 public partial class MainWindow : Window
 {
     private readonly ProcessMonitor _monitor = new();
+    private readonly GameModeService _gameMode = new();
     private readonly InstalledApplicationService _applications = new();
     private readonly StartupInventoryService _startup = new();
     private readonly SystemInventoryService _system = new();
@@ -470,6 +471,69 @@ public partial class MainWindow : Window
             !int.TryParse(indexText, out var index) || index < 0 || index >= MainNavigation.Items.Count)
             return;
         MainNavigation.SelectedIndex = index;
+    }
+
+
+    private async void QuickDiagnostics_Click(object sender, RoutedEventArgs e)
+    {
+        if (_scanCancellation is not null || _monitorCancellation is not null)
+        {
+            QuickDiagnosticsStatus.Text = "Диагностика уже выполняется. Дождись завершения текущих операций.";
+            return;
+        }
+
+        QuickDiagnosticsButton.IsEnabled = false;
+        QuickDiagnosticsStatus.Text = "Собираю сведения о системе, программах, автозагрузке и процессах…";
+        try
+        {
+            RefreshOverview();
+            RefreshProcesses();
+            LoadApplications_Click(this, new RoutedEventArgs());
+            LoadStartup_Click(this, new RoutedEventArgs());
+            RefreshPersistenceInventory_Click(this, new RoutedEventArgs());
+            RefreshWindowsEvents_Click(this, new RoutedEventArgs());
+
+            // Run the existing 30-second process observer and local AV scanner,
+            // using the current user's profile as the default scan scope.
+            MonitorButton_Click(this, new RoutedEventArgs());
+            ScanPathBox.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            ScanFolder_Click(this, new RoutedEventArgs());
+
+            QuickDiagnosticsStatus.Text = "Сбор запущен: процессы (30 секунд), автозагрузка, службы/задачи, журналы Windows и локальное AV-сканирование профиля. Результаты появятся в соответствующих разделах.";
+            TryAudit("diagnostics.full", "started", "scope=user-profile; process-monitor=30s; applications; startup; persistence; event-logs");
+            await Task.Delay(500);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorAnalyzer.Record(ex, "Полная диагностика ПК");
+            QuickDiagnosticsStatus.Text = $"Диагностика запущена не полностью: {ex.Message}";
+        }
+        finally
+        {
+            QuickDiagnosticsButton.IsEnabled = true;
+        }
+    }
+
+    private void GameMode_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var message = _gameMode.IsEnabled ? _gameMode.Disable() : _gameMode.Enable();
+            GameModeButton.Content = _gameMode.IsEnabled
+                ? "🎮  Игровой режим: выключить"
+                : "🎮  Игровой режим: включить";
+            GameModeButton.Background = _gameMode.IsEnabled
+                ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(36, 107, 85))
+                : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(49, 84, 122));
+            QuickDiagnosticsStatus.Text = message + " Режим не отключает защиту и системные службы.";
+            TryAudit("gaming.power-plan", _gameMode.IsEnabled ? "enabled" : "restored", message);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
+        {
+            App.ErrorAnalyzer.Record(ex, "Переключение игрового режима");
+            QuickDiagnosticsStatus.Text = $"Игровой режим не изменён: {ex.Message}";
+            MessageBox.Show(this, ex.Message, "NEXUS Security — игровой режим", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void RefreshOverview_Click(object sender, RoutedEventArgs e) => RefreshOverview();

@@ -1,88 +1,721 @@
 <Window x:Class="NEXUS.Security.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="NEXUS Security" Height="760" Width="1180"
-        MinHeight="650" MinWidth="980"
-        WindowStartupLocation="CenterScreen"
-        Background="#0D141D" Foreground="#EAF0F6">
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="NEXUS Security | Security Center" Height="900" Width="1440"
+        MinHeight="700" MinWidth="1120" WindowStartupLocation="CenterScreen"
+        Background="#0B1119" Foreground="#EDF3F8" WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="62" ResizeBorderThickness="7" GlassFrameThickness="0" CornerRadius="12" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
     <Grid Margin="24">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-
-        <DockPanel Grid.Row="0" Margin="0,0,0,22">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,16">
             <StackPanel>
-                <TextBlock Text="NEXUS SECURITY" FontSize="26" FontWeight="Bold" Foreground="#46D6A0"/>
-                <TextBlock Text="Диагностика, безопасность и контроль приложений" Foreground="#9AA8B8" Margin="0,5,0,0"/>
-            </StackPanel>
-            <Border DockPanel.Dock="Right" Background="#18212D" CornerRadius="10" Padding="14,9" VerticalAlignment="Center">
-                <TextBlock x:Name="ProtectionStatus" Text="Режим диагностики · без изменений системы" Foreground="#B8C6D5"/>
-            </Border>
-        </DockPanel>
-
-        <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,18">
-            <Border Background="#18212D" CornerRadius="12" Padding="16" Margin="0,0,10,0">
-                <StackPanel><TextBlock Text="CPU" Foreground="#9AA8B8"/><TextBlock x:Name="CpuValue" Text="—" FontSize="25" FontWeight="SemiBold"/></StackPanel>
-            </Border>
-            <Border Background="#18212D" CornerRadius="12" Padding="16" Margin="5,0">
-                <StackPanel><TextBlock Text="ПРОЦЕССЫ" Foreground="#9AA8B8"/><TextBlock x:Name="ProcessCountValue" Text="—" FontSize="25" FontWeight="SemiBold"/></StackPanel>
-            </Border>
-            <Border Background="#18212D" CornerRadius="12" Padding="16" Margin="10,0,0,0">
-                <StackPanel><TextBlock Text="МОНИТОРИНГ" Foreground="#9AA8B8"/><TextBlock x:Name="MonitorValue" Text="Не запущен" FontSize="20" FontWeight="SemiBold"/></StackPanel>
-            </Border>
-        </UniformGrid>
-
-        <DockPanel Grid.Row="2" Margin="0,0,0,12">
-            <StackPanel Orientation="Horizontal">
-                <Button x:Name="MonitorButton" Content="Проверить 30 секунд" Click="MonitorButton_Click"
-                        Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="18,11" BorderThickness="0"/>
-                <Button x:Name="RefreshButton" Content="Обновить процессы" Click="RefreshButton_Click"
-                        Background="#263647" Foreground="#EAF0F6" Padding="16,11" Margin="10,0,0,0" BorderThickness="0"/>
-                <Button x:Name="SaveReportButton" Content="Сохранить отчёт" Click="SaveReportButton_Click"
-                        Background="#263647" Foreground="#EAF0F6" Padding="16,11" Margin="10,0,0,0"
-                        BorderThickness="0" IsEnabled="False"/>
-            </StackPanel>
-            <TextBlock x:Name="StatusText" DockPanel.Dock="Right" Text="Готово к диагностике" Foreground="#9AA8B8" VerticalAlignment="Center"/>
-        </DockPanel>
-
-        <Border Grid.Row="3" Background="#18212D" CornerRadius="12" Padding="14" Margin="0,0,0,12">
-            <DockPanel LastChildFill="True">
-                <Button DockPanel.Dock="Right" x:Name="DiagnosticsButton" Content="Проверить сейчас"
-                        Click="DiagnosticsButton_Click" Background="#46D6A0" Foreground="#07130F"
-                        FontWeight="Bold" Padding="18,10" BorderThickness="0" Margin="16,0,0,0"
-                        VerticalAlignment="Center"/>
-                <StackPanel>
-                    <TextBlock Text="Диагностика NEXUS Security" FontSize="16" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="DiagnosticsResult" Text="Проверка ещё не запускалась. Проверяется сам запущенный NEXUS Security."
-                               Foreground="#B8C6D5" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="42" Height="42" CornerRadius="12" Background="#203B3A" BorderBrush="#326A5B" BorderThickness="1" Margin="0,0,13,0">
+                        <TextBlock Text="N" FontSize="25" FontWeight="Bold" Foreground="#55E0AC" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="NEXUS SECURITY" FontSize="25" FontWeight="Bold" Foreground="#55E0AC"/>
+                        <TextBlock Text="SECURITY CENTER  /  LOCAL CONTROL" FontSize="10" FontWeight="SemiBold" Foreground="#91A2B4" Margin="1,2,0,0"/>
+                    </StackPanel>
                 </StackPanel>
-            </DockPanel>
-        </Border>
-
-        <Border Grid.Row="4" Background="#18212D" CornerRadius="12" Padding="14">
+                <TextBlock Text="Защита, диагностика и управление системой в одном локальном центре" Foreground="#9AA8B8" Margin="0,4,0,0"/>
+            </StackPanel>
+            <Border DockPanel.Dock="Right" Background="#142A28" BorderBrush="#285B4E" BorderThickness="1" CornerRadius="10" Padding="14,9" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8" Fill="#55E0AC" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="ЛОКАЛЬНЫЙ РЕЖИМ  ·  ДАННЫЕ НЕ ОТПРАВЛЯЮТСЯ" Foreground="#B8EBDD" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" shell:WindowChrome.IsHitTestVisibleInChrome="True" Margin="14,0,0,0">
+                <Button Content="—" Width="42" Height="34" Click="MinimizeWindow_Click" ToolTip="Свернуть" Background="#1A2735" Foreground="#D7E1EA" BorderThickness="0" FontSize="17" Margin="0,0,5,0"/>
+                <Button x:Name="MaximizeWindowButton" Content="□" Width="42" Height="34" Click="MaximizeRestoreWindow_Click" ToolTip="Развернуть" Background="#1A2735" Foreground="#D7E1EA" BorderThickness="0" FontSize="14" Margin="0,0,5,0"/>
+                <Button Content="×" Width="42" Height="34" Click="CloseWindow_Click" ToolTip="Закрыть" Background="#512B35" Foreground="#FFE7EC" BorderThickness="0" FontSize="19"/>
+            </StackPanel>
+        </DockPanel>
+        <Border Grid.Row="1" Background="#131D29" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,16">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="Активные процессы" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12"/>
-                <DataGrid x:Name="ProcessGrid" AutoGenerateColumns="False" IsReadOnly="True"
-                          Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D"
-                          AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal"
-                          HorizontalGridLinesBrush="#344253" HeadersVisibility="Column">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Процесс" Binding="{Binding Name}" Width="2*"/>
-                        <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="75"/>
-                        <DataGridTextColumn Header="CPU %" Binding="{Binding CpuPercent, StringFormat=F1}" Width="90"/>
-                        <DataGridTextColumn Header="RAM, МБ" Binding="{Binding MemoryMb, StringFormat=F1}" Width="100"/>
-                        <DataGridTextColumn Header="Путь" Binding="{Binding ExecutablePath}" Width="4*"/>
-                    </DataGrid.Columns>
-                </DataGrid>
+                <Button DockPanel.Dock="Right" Content="Обновить сведения" Click="RefreshOverview_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" BorderThickness="0"/>
+                <TextBlock x:Name="SystemSummary" Text="Сбор сведений о системе…" Foreground="#D7E1EA" VerticalAlignment="Center" TextWrapping="Wrap"/>
             </DockPanel>
         </Border>
+        <TabControl x:Name="MainNavigation" Grid.Row="2" TabStripPlacement="Left" Background="#131D29" BorderBrush="#2B3B4D" Foreground="#EDF3F8" Padding="10">
+            <TabItem Header="⌂  Главная">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid Margin="22">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="0,0,0,20">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Центр безопасности" FontSize="27" FontWeight="Bold" Foreground="#EDF3F8"/>
+                                <TextBlock Text="Сводка локальной защиты и быстрый доступ к инструментам NEXUS." Foreground="#91A2B4" Margin="0,5,0,0"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="↻  Обновить систему" Click="RefreshOverview_Click" VerticalAlignment="Center" Padding="16,11"/>
+                        </Grid>
+                        <Border Grid.Row="1" Background="#142A28" BorderBrush="#285B4E" BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,0,0,16">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border Width="46" Height="46" CornerRadius="12" Background="#203F39" Margin="0,0,15,0">
+                                    <TextBlock Text="✓" FontSize="25" FontWeight="Bold" Foreground="#55E0AC" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Локальный центр активен" FontSize="17" FontWeight="Bold" Foreground="#DDF9EE"/>
+                                    <TextBlock Text="NEXUS готов к локальной диагностике. Эвристические находки требуют ручной оценки." Foreground="#A9CFC0" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="ON DEVICE" Foreground="#55E0AC" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="16,0,2,0"/>
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Row="2">
+                            <TextBlock Text="СОСТОЯНИЕ СИСТЕМЫ" Foreground="#91A2B4" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+                            <UniformGrid Columns="3" Margin="0,0,0,20">
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="11" Padding="15" Margin="0,0,7,0">
+                                    <StackPanel><TextBlock Text="Максимальная нагрузка CPU" Foreground="#91A2B4" FontSize="11"/><TextBlock x:Name="DashboardCpuValue" Text="{Binding Text, ElementName=CpuValue}" FontSize="23" FontWeight="Bold" Foreground="#EDF3F8" Margin="0,7,0,0"/><TextBlock Text="Среди текущих процессов" Foreground="#71869A" FontSize="10" Margin="0,3,0,0"/></StackPanel>
+                                </Border>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="11" Padding="15" Margin="4,0">
+                                    <StackPanel><TextBlock Text="Активные процессы" Foreground="#91A2B4" FontSize="11"/><TextBlock x:Name="DashboardProcessCount" Text="{Binding Text, ElementName=ProcessCountValue}" FontSize="23" FontWeight="Bold" Foreground="#EDF3F8" Margin="0,7,0,0"/><TextBlock Text="Последний снимок системы" Foreground="#71869A" FontSize="10" Margin="0,3,0,0"/></StackPanel>
+                                </Border>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="11" Padding="15" Margin="7,0,0,0">
+                                    <StackPanel><TextBlock Text="Наблюдение процессов" Foreground="#91A2B4" FontSize="11"/><TextBlock x:Name="DashboardMonitorValue" Text="{Binding Text, ElementName=MonitorValue}" FontSize="20" FontWeight="Bold" Foreground="#55E0AC" Margin="0,7,0,0"/><TextBlock Text="Окно анализа 30 секунд" Foreground="#71869A" FontSize="10" Margin="0,3,0,0"/></StackPanel>
+                                </Border>
+                            </UniformGrid>
+                        </StackPanel>
+                        <StackPanel Grid.Row="3" Margin="0,0,0,18">
+                            <TextBlock Text="СОСТОЯНИЕ МОДУЛЕЙ NEXUS" Foreground="#91A2B4" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+                            <UniformGrid Columns="3">
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="10" Padding="13" Margin="0,0,7,7">
+                                    <StackPanel>
+                                        <TextBlock Text="Файловое наблюдение" Foreground="#91A2B4" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=RealtimeStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="10" Padding="13" Margin="4,0,4,7">
+                                    <StackPanel>
+                                        <TextBlock Text="Инвентаризация Windows" Foreground="#91A2B4" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=PersistenceStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                        <TextBlock Text="{Binding Text, ElementName=PersistenceWarnings}" Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="10" Padding="13" Margin="7,0,0,7">
+                                    <StackPanel>
+                                        <TextBlock Text="PE-анализ" Foreground="#91A2B4" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=PeStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="10" Padding="13" Margin="0,0,7,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Карантин" Foreground="#91A2B4" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=QuarantineStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="10" Padding="13" Margin="4,0">
+                                    <StackPanel>
+                                        <TextBlock Text="База сигнатур" Foreground="#91A2B4" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=SignatureDatabaseStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="10" Padding="13" Margin="7,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Журнал действий" Foreground="#91A2B4" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=ActionAuditStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+                            <WrapPanel Margin="0,10,0,0">
+                                <Button Content="Открыть NEXUS AV" Tag="9" Click="NavigateToTab_Click" Margin="0,0,8,7" Padding="12,7"/>
+                                <Button Content="Карантин" Tag="11" Click="NavigateToTab_Click" Margin="0,0,8,7" Padding="12,7"/>
+                                <Button Content="Журнал действий" Tag="13" Click="NavigateToTab_Click" Margin="0,0,8,7" Padding="12,7"/>
+                                <Button Content="PE-анализ" Tag="5" Click="NavigateToTab_Click" Margin="0,0,8,7" Padding="12,7"/>
+                                <Button Content="Журналы Windows" Tag="6" Click="NavigateToTab_Click" Margin="0,0,8,7" Padding="12,7"/>
+                                <Button Content="Диагностика ошибок" Tag="8" Click="NavigateToTab_Click" Margin="0,0,8,7" Padding="12,7"/>
+                                <Button x:Name="QuickDiagnosticsButton" Content="⚡  Полная проверка ПК" Click="QuickDiagnostics_Click" Background="#246B55" BorderBrush="#55E0AC" Foreground="#FFFFFF" FontWeight="Bold" Margin="0,8,8,7" Padding="15,10"/>
+                                <Button x:Name="GameModeButton" Content="🎮  Игровой режим: включить" Click="GameMode_Click" Background="#31547A" BorderBrush="#4C83B8" Foreground="#FFFFFF" FontWeight="Bold" Margin="0,8,8,7" Padding="15,10"/>
+                                <TextBlock x:Name="QuickDiagnosticsStatus" Text="Полная проверка соберёт сведения, просканирует профиль пользователя и проанализирует нагрузку." Foreground="#91A2B4" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,8,0,7"/>
+                            </WrapPanel>
+                        </StackPanel>
+                        <Grid Grid.Row="4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="0.85*"/></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                <TextBlock Text="БЫСТРЫЕ ДЕЙСТВИЯ" Foreground="#91A2B4" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="12" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="Диагностика процессов" FontSize="16" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Снимок нагрузки или полноценное 30-секундное наблюдение." Foreground="#91A2B4" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                                        <WrapPanel>
+                                            <Button Content="Обновить процессы" Click="RefreshProcesses_Click" Background="#203B3A" BorderBrush="#326A5B" Foreground="#B8F4DD" Margin="0,0,8,8"/>
+                                            <Button Content="Наблюдать 30 секунд" Click="MonitorButton_Click" Margin="0,0,8,8"/>
+                                            <Button x:Name="StopMonitorButton" Content="Остановить" Click="StopMonitor_Click" IsEnabled="False" Margin="0,0,0,8"/>
+                                        </WrapPanel>
+                                        <Separator Background="#2B3B4D" Margin="0,5,0,13"/>
+                                        <TextBlock Text="Сканирование NEXUS AV" FontSize="16" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Укажи путь к файлу или каталогу. Проверка выполняется локальным сканером." Foreground="#91A2B4" TextWrapping="Wrap" Margin="0,4,0,9"/>
+                                        <TextBox Text="{Binding Text, ElementName=ScanPathBox, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MinHeight="34" VerticalContentAlignment="Center"/>
+                                        <WrapPanel Margin="0,10,0,0">
+                                            <Button x:Name="ScanButton" Content="Запустить сканирование" Click="ScanFolder_Click" HorizontalAlignment="Left" Background="#203B3A" BorderBrush="#326A5B" Foreground="#B8F4DD" Margin="0,0,8,0"/>
+                                            <Button x:Name="ScanCancelButton" Content="Отменить" Click="CancelScan_Click" IsEnabled="False"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                <TextBlock Text="ЗАЩИТА И ДИАГНОСТИКА" Foreground="#91A2B4" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="NEXUS AV" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=ScanStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="12" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="Целостность журнала действий" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Text, ElementName=ActionAuditStatus}" Foreground="#B9C8D6" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                        <TextBlock Text="Журнал проверяется при открытии вкладки аудита." Foreground="#71869A" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Обзор и процессы">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <UniformGrid Grid.Row="0" Columns="3" Margin="0,0,0,12">
+                        <Border Background="#202C3A" CornerRadius="9" Padding="12" Margin="0,0,6,0"><StackPanel><TextBlock Text="CPU / максимум процесса" Foreground="#9AA8B8"/><TextBlock x:Name="CpuValue" Text="—" FontSize="23" FontWeight="SemiBold"/></StackPanel></Border>
+                        <Border Background="#202C3A" CornerRadius="9" Padding="12" Margin="6,0"><StackPanel><TextBlock Text="Процессов" Foreground="#9AA8B8"/><TextBlock x:Name="ProcessCountValue" Text="—" FontSize="23" FontWeight="SemiBold"/></StackPanel></Border>
+                        <Border Background="#202C3A" CornerRadius="9" Padding="12" Margin="6,0,0,0"><StackPanel><TextBlock Text="Наблюдение" Foreground="#9AA8B8"/><TextBlock x:Name="MonitorValue" Text="Не запущено" FontSize="19" FontWeight="SemiBold"/></StackPanel></Border>
+                    </UniformGrid>
+                    <DockPanel Grid.Row="1" Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="MonitorButton" Content="Наблюдать 30 секунд" Click="MonitorButton_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,9" BorderThickness="0"/>
+                            <Button Content="Обновить процессы" Click="RefreshProcesses_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,9" Margin="8,0,0,0" BorderThickness="0"/>
+                            <Button x:Name="SaveReportButton" Content="Сохранить JSON" Click="SaveReportButton_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,9" Margin="8,0,0,0" BorderThickness="0" IsEnabled="False"/>
+                        </StackPanel>
+                        <TextBlock x:Name="StatusText" DockPanel.Dock="Right" Text="Готово" Foreground="#9AA8B8" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <DataGrid Grid.Row="2" x:Name="ProcessGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253" HeadersVisibility="Column">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Процесс" Binding="{Binding Name}" Width="1.5*"/>
+                            <DataGridTextColumn Header="Категория" Binding="{Binding Classification}" Width="1.5*"/>
+                            <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="70"/>
+                            <DataGridTextColumn Header="CPU %" Binding="{Binding CpuPercent, StringFormat=F1}" Width="80"/>
+                            <DataGridTextColumn Header="RAM МБ" Binding="{Binding MemoryMb, StringFormat=F1}" Width="90"/>
+                            <DataGridTextColumn Header="Путь" Binding="{Binding ExecutablePath}" Width="3*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Поведение процессов">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Анализ поведения процессов" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Text="После 30-секундного наблюдения NEXUS ищет устойчивую высокую нагрузку CPU у программ из Downloads и временных каталогов. Это эвристика для ручной проверки, не обнаружение майнера." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <TextBlock x:Name="BehaviorStatus" Text="Сначала запусти наблюдение на вкладке «Обзор и процессы»." Foreground="#9AA8B8" Margin="0,7,0,0"/>
+                    </StackPanel>
+                    <DataGrid x:Name="BehaviorGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="70"/>
+                            <DataGridTextColumn Header="Процесс" Binding="{Binding ProcessName}" Width="1.2*"/>
+                            <DataGridTextColumn Header="Средний CPU %" Binding="{Binding AverageCpuPercent}" Width="120"/>
+                            <DataGridTextColumn Header="Высоких замеров" Binding="{Binding HighCpuSamples}" Width="130"/>
+                            <DataGridTextColumn Header="Причина для проверки" Binding="{Binding Reason}" Width="2*"/>
+                            <DataGridTextColumn Header="Путь" Binding="{Binding ExecutablePath}" Width="3*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Программы">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Установленные приложения" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Text="Выбери программы галочками. NEXUS запускает только зарегистрированный EXE-деинсталлятор; остаточные файлы пока не удаляются автоматически." Foreground="#AAB8C6" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Найти программы" Click="LoadApplications_Click" Background="#263647" Foreground="#EAF0F6" Padding="13,8" BorderThickness="0"/>
+                            <Button Content="Удалить выбранные" Click="UninstallSelected_Click" Background="#D58A45" Foreground="#1A120A" FontWeight="Bold" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
+                            <TextBlock x:Name="AppsStatus" Text="Не загружено" Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <DataGrid x:Name="AppsGrid" AutoGenerateColumns="False" CanUserAddRows="False" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="Выбрать" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
+                            <DataGridTextColumn Header="Программа" Binding="{Binding DisplayName}" Width="2*"/>
+                            <DataGridTextColumn Header="Издатель" Binding="{Binding Publisher}" Width="1.5*"/>
+                            <DataGridTextColumn Header="Версия" Binding="{Binding Version}" Width="100"/>
+                            <DataGridTextColumn Header="Размер, МБ" Binding="{Binding EstimatedSizeMb, StringFormat=F0}" Width="100"/>
+                            <DataGridTextColumn Header="Расположение" Binding="{Binding InstallLocation}" Width="2*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Автозагрузка">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Элементы автозагрузки" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Text="Только просмотр. Наличие записи не означает заражение. Отключение пока не выполняется." Foreground="#AAB8C6" Margin="0,5,0,8"/>
+                        <Button Content="Проверить автозагрузку" Click="LoadStartup_Click" HorizontalAlignment="Left" Background="#263647" Foreground="#EAF0F6" Padding="13,8" BorderThickness="0"/>
+                        <TextBlock x:Name="StartupWarningsText" TextWrapping="Wrap" Foreground="#F0B66D" Margin="0,7,0,0"/>
+                    </StackPanel>
+                    <DataGrid x:Name="StartupGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Имя" Binding="{Binding Name}" Width="1.5*"/>
+                            <DataGridTextColumn Header="Область" Binding="{Binding Source}" Width="1.5*"/>
+                            <DataGridTextColumn Header="Команда / путь" Binding="{Binding Command}" Width="4*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="PE-анализ">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Проверка структуры исполняемых файлов" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Text="NEXUS читает PE-заголовки, SHA-256 и наличие таблицы сертификатов. Криптографическая проверка Authenticode и доверия Windows вынесена на отдельную вкладку." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <WrapPanel>
+                            <Button Content="Выбрать файлы для анализа" Click="InspectPeFiles_Click" Background="#246B55" Foreground="White" Padding="14,8" BorderThickness="0"/>
+                            <Button Content="Копировать SHA-256" Click="CopyPeHash_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" Margin="8,0,0,0" BorderThickness="0"/>
+                            <Button Content="Копировать путь" Click="CopyPePath_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" Margin="8,0,0,0" BorderThickness="0"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="PeStatus" Text="Файлы не выбраны." Foreground="#9AA8B8" Margin="0,7,0,0"/>
+<UniformGrid Columns="3" Margin="0,2,0,10">
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ФАЙЛОВ ПРОВЕРЕНО" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="PeTotalValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ТАБЛИЦА СЕРТИФИКАТОВ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="PeCertificateTableValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ОШИБКИ АНАЛИЗА" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="PeFailedValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBox x:Name="PeSearchBox" Width="360" MinHeight="34" Padding="9,5" VerticalContentAlignment="Center" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" ToolTip="Поиск по имени, архитектуре, подсистеме, SHA-256, пути и пояснению" TextChanged="PeSearch_TextChanged"/>
+                        <Button Content="Очистить поиск" Tag="PeSearchBox" Click="ClearGridSearch_Click" Margin="8,0,0,0" Padding="12,6" Background="#263647" Foreground="#EAF0F6" BorderThickness="0"/>
+<ComboBox x:Name="PeArchitectureFilter" SelectedIndex="0" Width="170" MinHeight="34" Margin="8,0,0,0" Padding="6,3" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" SelectionChanged="PeArchitectureFilter_SelectionChanged"><ComboBoxItem Content="Все архитектуры"/><ComboBoxItem Content="x86"/><ComboBoxItem Content="x64"/><ComboBoxItem Content="ARM"/><ComboBoxItem Content="ARM64"/></ComboBox>
+                        <Button Content="Экспорт CSV" Click="PeGrid_ExportCsv_Click" Margin="8,0,0,0" Padding="12,6" Background="#263647" Foreground="#EAF0F6" BorderThickness="0"/><Button Content="Экспорт JSON" Click="PeGrid_Export_Click" Margin="8,0,0,0" Padding="12,6" Background="#203B3A" Foreground="#B8F4DD" BorderThickness="0"/>
+                    </StackPanel>
+                    <DataGrid x:Name="PeGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Файл" Binding="{Binding FileName}" Width="1.2*"/>
+                            <DataGridTextColumn Header="Архитектура" Binding="{Binding Architecture}" Width="100"/>
+                            <DataGridTextColumn Header="Подсистема" Binding="{Binding Subsystem}" Width="120"/>
+                            <DataGridTextColumn Header="Секций" Binding="{Binding SectionCount}" Width="65"/>
+                            <DataGridCheckBoxColumn Header="DLL" Binding="{Binding IsDll}" Width="55"/>
+                            <DataGridCheckBoxColumn Header="Таблица сертификата" Binding="{Binding HasAuthenticodeCertificateTable}" Width="130"/>
+                            <DataGridTextColumn Header="SHA-256" Binding="{Binding Sha256}" Width="2*"/>
+                            <DataGridTextColumn Header="Путь / пояснение" Binding="{Binding Notes}" Width="3*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
 
-        <TextBlock Grid.Row="5" Margin="0,14,0,0" Foreground="#9AA8B8" TextWrapping="Wrap"
-                   Text="Важно: высокая нагрузка не доказывает заражение. Сейчас приложение только собирает диагностические сведения и ничего не удаляет и не отключает."/>
+
+
+            <TabItem Header="Журналы Windows">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Аудит событий Windows" FontSize="19" FontWeight="SemiBold"/>
+                        <TextBlock Text="За последние 7 дней: предупреждения, ошибки и критические события System/Application, а также доступные события Security о неудачных входах, очистке журнала и установке служб. Чтение только локальное; доступ к Security зависит от прав Windows. События могут содержать имена учётных записей и пути к файлам." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="WindowsEventsRefreshButton" Content="Прочитать журналы" Click="RefreshWindowsEvents_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,8" BorderThickness="0"/>
+                            <Button Content="Экспорт JSON" Click="ExportWindowsAuditReport_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" Margin="8,0,0,0" BorderThickness="0"/>
+                            <TextBlock x:Name="WindowsEventsStatus" Text="Аудит не запускался." Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="WindowsEventsWarnings" Text="" Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,6,0,0"/>
+<UniformGrid Columns="3" Margin="0,2,0,10">
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="СОБЫТИЙ ПОЛУЧЕНО" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="WindowsEventsTotalValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="КРИТИЧЕСКИЕ / ОШИБКИ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="WindowsEventsCriticalValue" Text="—" Foreground="#F0B66D" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ПРЕДУПРЕЖДЕНИЯ ДОСТУПА" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="WindowsEventsWarningValue" Text="—" Foreground="#F0B66D" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBox x:Name="WindowsEventsSearchBox" Width="360" MinHeight="34" Padding="9,5" VerticalContentAlignment="Center" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" ToolTip="Поиск по Event ID, уровню, журналу, источнику, пользователю и сообщению" TextChanged="WindowsEventsSearch_TextChanged"/>
+                        <Button Content="Очистить поиск" Tag="WindowsEventsSearchBox" Click="ClearGridSearch_Click" Margin="8,0,0,0" Padding="12,6" Background="#263647" Foreground="#EAF0F6" BorderThickness="0"/>
+<ComboBox x:Name="WindowsEventsLevelFilter" SelectedIndex="0" Width="170" MinHeight="34" Margin="8,0,0,0" Padding="6,3" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" SelectionChanged="WindowsEventsLevelFilter_SelectionChanged"><ComboBoxItem Content="Все уровни"/><ComboBoxItem Content="Критические / ошибки"/><ComboBoxItem Content="Предупреждения"/></ComboBox>
+                        <ComboBox x:Name="WindowsEventsLogFilter" SelectedIndex="0" Width="155" MinHeight="34" Margin="8,0,0,0" Padding="6,3" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" SelectionChanged="WindowsEventsLogFilter_SelectionChanged"><ComboBoxItem Content="Все журналы"/><ComboBoxItem Content="System"/><ComboBoxItem Content="Application"/><ComboBoxItem Content="Security"/></ComboBox>
+                        <Button Content="Экспорт CSV" Click="WindowsEventsGrid_ExportCsv_Click" Margin="8,0,0,0" Padding="12,6" Background="#263647" Foreground="#EAF0F6" BorderThickness="0"/><Button Content="Экспорт JSON" Click="WindowsEventsGrid_Export_Click" Margin="8,0,0,0" Padding="12,6" Background="#203B3A" Foreground="#B8F4DD" BorderThickness="0"/>
+                    </StackPanel>
+                    <DataGrid x:Name="WindowsEventsGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Время" Binding="{Binding TimeCreated, StringFormat=g}" Width="150"/>
+                            <DataGridTextColumn Header="Журнал" Binding="{Binding LogName}" Width="100"/>
+                            <DataGridTextColumn Header="ID" Binding="{Binding EventId}" Width="70"/>
+                            <DataGridTextColumn Header="Уровень" Binding="{Binding Level}" Width="100"/>
+                            <DataGridTextColumn Header="Источник" Binding="{Binding Provider}" Width="1.5*"/>
+                            <DataGridTextColumn Header="Пользователь" Binding="{Binding UserId}" Width="1.2*"/>
+                            <DataGridTextColumn Header="Сообщение" Binding="{Binding Message}" Width="4*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Службы и задачи">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Инвентаризация системных точек запуска" FontSize="19" FontWeight="SemiBold"/>
+                        <TextBlock Text="Планировщик задач, службы и драйверы. Только чтение: NEXUS не запускает, не останавливает и не отключает системные компоненты. Неизвестное имя или путь сами по себе не доказывают заражение." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="PersistenceRefreshButton" Content="Собрать инвентаризацию" Click="RefreshPersistenceInventory_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,8" BorderThickness="0"/>
+                            <Button Content="Анализ признаков риска" Click="AnalyzePersistence_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" BorderThickness="0" Margin="8,0,0,0"/>
+                            <TextBlock x:Name="PersistenceStatus" Text="Инвентаризация не запускалась." Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="PersistenceWarnings" Text="" Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <TabControl Background="#18212D" BorderBrush="#344253" Foreground="#EAF0F6">
+                        <TabItem Header="Задачи планировщика">
+                            <DataGrid x:Name="ScheduledTasksGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Задача" Binding="{Binding Name}" Width="1.5*"/>
+                                    <DataGridTextColumn Header="Путь" Binding="{Binding TaskPath}" Width="2*"/>
+                                    <DataGridTextColumn Header="Состояние" Binding="{Binding State}" Width="100"/>
+                                    <DataGridTextColumn Header="Автор" Binding="{Binding Author}" Width="1.5*"/>
+                                    <DataGridTextColumn Header="Описание" Binding="{Binding Description}" Width="2*"/>
+                                    <DataGridTextColumn Header="Действие" Binding="{Binding ActionCommand}" Width="3*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </TabItem>
+                        <TabItem Header="Службы">
+                            <DataGrid x:Name="ServicesGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Имя" Binding="{Binding Name}" Width="1.3*"/>
+                                    <DataGridTextColumn Header="Служба" Binding="{Binding DisplayName}" Width="2*"/>
+                                    <DataGridTextColumn Header="Состояние" Binding="{Binding State}" Width="100"/>
+                                    <DataGridTextColumn Header="Запуск" Binding="{Binding StartMode}" Width="100"/>
+                                    <DataGridTextColumn Header="Учётная запись" Binding="{Binding StartName}" Width="1.5*"/>
+                                    <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="70"/>
+                                    <DataGridTextColumn Header="Исполняемый путь" Binding="{Binding ImagePath}" Width="3*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </TabItem>
+                        <TabItem Header="Драйверы">
+                            <DataGrid x:Name="DriversGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Имя" Binding="{Binding Name}" Width="1.3*"/>
+                                    <DataGridTextColumn Header="Драйвер" Binding="{Binding DisplayName}" Width="2*"/>
+                                    <DataGridTextColumn Header="Состояние" Binding="{Binding State}" Width="100"/>
+                                    <DataGridTextColumn Header="Запуск" Binding="{Binding StartMode}" Width="100"/>
+                                    <DataGridTextColumn Header="Тип" Binding="{Binding ServiceType}" Width="1.5*"/>
+                                    <DataGridTextColumn Header="Путь" Binding="{Binding ImagePath}" Width="3*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </TabItem>
+
+                        <TabItem Header="Признаки риска">
+                            <DockPanel>
+                                <TextBlock x:Name="PersistenceRiskStatus" DockPanel.Dock="Top" Text="Сначала собери инвентаризацию, затем запусти анализ." Foreground="#E5B36D" TextWrapping="Wrap" Margin="8"/>
+                                <DataGrid x:Name="PersistenceFindingsGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Тип" Binding="{Binding SourceType}" Width="100"/>
+                                        <DataGridTextColumn Header="Объект" Binding="{Binding Name}" Width="1.5*"/>
+                                        <DataGridTextColumn Header="Приоритет" Binding="{Binding Risk}" Width="160"/>
+                                        <DataGridTextColumn Header="Признак" Binding="{Binding Evidence}" Width="2.5*"/>
+                                        <DataGridTextColumn Header="Команда / путь" Binding="{Binding CommandOrPath}" Width="3*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </TabItem>
+                    </TabControl>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Диагностика ошибок">
+                <Grid Margin="14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="1.1*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                        <DockPanel LastChildFill="True">
+                            <Button DockPanel.Dock="Right" Content="Обновить" Click="RefreshApplicationErrors_Click" Margin="8,0,0,0"/>
+                            <Button DockPanel.Dock="Right" Content="Копировать подробности" Click="CopyApplicationErrorDetails_Click" Margin="8,0,0,0"/>
+                            <StackPanel>
+                                <TextBlock Text="Диагностика и разбор ошибок" FontSize="21" FontWeight="Bold"/>
+                                <TextBlock Text="Сводка сбоев, фильтр по типу и поиск по сообщению, этапу или источнику. Журнал хранится локально." Foreground="#9AA8B8" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock x:Name="ApplicationErrorStatus" Text="Автоматический сбор ошибок активен." Foreground="#55E0AC" Margin="0,9,0,0" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="ApplicationErrorLogPath" Text="" Foreground="#71869A" TextWrapping="Wrap" FontSize="10" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,12">
+                        <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="9" Padding="12" Margin="0,0,5,0">
+                            <StackPanel><TextBlock Text="ВСЕГО ЗАПИСЕЙ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="ApplicationErrorTotalValue" Text="0" FontSize="23" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                        </Border>
+                        <Border Background="#30251F" BorderBrush="#765039" BorderThickness="1" CornerRadius="9" Padding="12" Margin="3,0">
+                            <StackPanel><TextBlock Text="КРИТИЧЕСКИЕ" Foreground="#E5B36D" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="ApplicationErrorCriticalValue" Text="0" FontSize="23" FontWeight="Bold" Foreground="#F0B66D" Margin="0,3,0,0"/></StackPanel>
+                        </Border>
+                        <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="9" Padding="12" Margin="5,0,0,0">
+                            <StackPanel><TextBlock Text="ПОКАЗАНО ПО ФИЛЬТРУ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="ApplicationErrorVisibleValue" Text="0" FontSize="23" FontWeight="Bold" Foreground="#55E0AC" Margin="0,3,0,0"/></StackPanel>
+                        </Border>
+                    </UniformGrid>
+                    <Grid Grid.Row="2">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBox x:Name="ApplicationErrorSearchBox" Grid.Column="0" MinHeight="34" VerticalContentAlignment="Center" ToolTip="Поиск по сообщению, этапу, категории, типу и источнику" TextChanged="ApplicationErrorSearch_TextChanged"/>
+                            <ComboBox x:Name="ApplicationErrorSeverityFilter" Grid.Column="1" Width="155" Margin="8,0,0,0" VerticalContentAlignment="Center" SelectedIndex="0" SelectionChanged="ApplicationErrorSeverity_SelectionChanged">
+                                <ComboBoxItem Content="Все уровни"/>
+                                <ComboBoxItem Content="Критические"/>
+                                <ComboBoxItem Content="Ошибки / отменённые"/>
+                            </ComboBox>
+                            <Button Grid.Column="2" Content="Сбросить" Click="ResetApplicationErrorFilters_Click" Margin="8,0,0,0"/>
+                        </Grid>
+                        <DataGrid x:Name="ApplicationErrorsGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionChanged="ApplicationErrorsGrid_SelectionChanged" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253" CanUserSortColumns="True" EnableRowVirtualization="True">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Время UTC" Binding="{Binding TimestampUtc, StringFormat=yyyy-MM-dd HH:mm:ss}" Width="150"/>
+                                <DataGridTextColumn Header="Важность" Binding="{Binding Severity}" Width="105"/>
+                                <DataGridTextColumn Header="Этап" Binding="{Binding Stage}" Width="1.2*"/>
+                                <DataGridTextColumn Header="Тип сбоя" Binding="{Binding Category}" Width="1.4*"/>
+                                <DataGridTextColumn Header="Что произошло" Binding="{Binding Message}" Width="3*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                    <Grid Grid.Row="3" Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="0.9*"/></Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="9" Padding="13" Margin="0,0,5,0">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="ЧТО СЛУЧИЛОСЬ И КАК ИСПРАВИТЬ" Foreground="#55E0AC" FontWeight="Bold" FontSize="11"/>
+                                    <TextBlock x:Name="ApplicationErrorRecommendation" Text="Выбери ошибку в списке." TextWrapping="Wrap" Foreground="#EAF0F6" Margin="0,9,0,0"/>
+                                    <TextBlock x:Name="ApplicationErrorSource" Text="" TextWrapping="Wrap" Foreground="#9AA8B8" Margin="0,9,0,0"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                        <Border Grid.Column="1" Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="9" Padding="13" Margin="5,0,0,0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="ТЕХНИЧЕСКИЕ ПОДРОБНОСТИ" Foreground="#91A2B4" FontWeight="Bold" FontSize="11" Margin="0,0,0,8"/>
+                                <TextBox x:Name="ApplicationErrorDetails" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="Transparent" Foreground="#B9C8D6" BorderThickness="0"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+            <TabItem Header="NEXUS AV">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Собственный антивирусный сканер NEXUS AV" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Text="Локальный файловый мониторинг наблюдает за новыми и изменёнными файлами в выбранной папке. Это пользовательский режим Windows, а не драйвер. Периодическая сверка раз в 2 минуты ищет недавние изменения и помогает восстановить часть пропущенных событий; блокировки до запуска нет." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <TextBlock Text="Папка для наблюдения (включая вложенные каталоги)" Foreground="#B8C6D5" Margin="0,0,0,5"/>
+                        <DockPanel Margin="0,0,0,7">
+                            <Button x:Name="RealtimeToggleButton" DockPanel.Dock="Right" Content="Включить наблюдение" Click="ToggleRealtimeProtection_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,8" BorderThickness="0" Margin="8,0,0,0"/>
+                            <TextBox x:Name="RealtimePathBox" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" Padding="9"/>
+                        </DockPanel>
+                        <TextBlock x:Name="RealtimeStatus" Text="Наблюдение выключено. Сверка ищет недавние изменения, но не заменяет полное сканирование существующих файлов." Foreground="#9AA8B8" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Сканировать" Click="ScanFolder_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,8" BorderThickness="0" Margin="8,0,0,0"/>
+                            <TextBox x:Name="ScanPathBox" Text="" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" Padding="9"/>
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Импорт базы сигнатур" Click="ImportSignatureDatabase_Click" Background="#263647" Foreground="#EAF0F6" Padding="12,7" BorderThickness="0"/>
+                            <Button Content="Откатить базу" Click="RestoreSignatureDatabase_Click" Background="#263647" Foreground="#EAF0F6" Padding="12,7" Margin="8,0,0,0" BorderThickness="0"/>
+                            <Button Content="В карантин выбранную подтверждённую находку" Click="QuarantineSelected_Click" Background="#D58A45" Foreground="#1A120A" Padding="12,7" Margin="8,0,0,0" BorderThickness="0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="SignatureDatabaseStatus" Text="База загружается из локального каталога NEXUS." Foreground="#9AA8B8" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                        <TextBlock x:Name="ScanStatus" Text="Укажи файл или папку для проверки." Foreground="#9AA8B8" Margin="0,7,0,0"/>
+                    </StackPanel>
+                    <DataGrid x:Name="FindingsGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Уровень" Binding="{Binding Severity}" Width="100"/>
+                            <DataGridTextColumn Header="Категория" Binding="{Binding Category}" Width="1.3*"/>
+                            <DataGridTextColumn Header="Причина" Binding="{Binding Reason}" Width="2*"/>
+                            <DataGridTextColumn Header="SHA-256" Binding="{Binding Sha256}" Width="2*"/>
+                            <DataGridTextColumn Header="Путь" Binding="{Binding Path}" Width="3*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Цифровые подписи">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Проверка Windows Authenticode" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Text="Проверка выполняется системным механизмом Windows без запуска файла. Доверенная подпись не гарантирует безопасность. Проверка отзыва сертификатов по сети отключена: результат не подтверждает актуальный статус отзыва." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <WrapPanel>
+                            <Button x:Name="VerifySignatureButton" Content="Выбрать файлы и проверить подписи" Click="VerifyAuthenticode_Click" HorizontalAlignment="Left" Background="#246B55" Foreground="White" Padding="14,8" BorderThickness="0"/>
+                            <Button Content="Копировать путь" Click="CopySignaturePath_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" Margin="8,0,0,0" BorderThickness="0"/>
+                            <Button Content="Копировать сведения" Click="CopySignatureDetails_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" Margin="8,0,0,0" BorderThickness="0"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="SignatureStatus" Text="Файлы не выбраны." Foreground="#9AA8B8" Margin="0,7,0,0"/>
+<UniformGrid Columns="3" Margin="0,2,0,10">
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ФАЙЛОВ ПРОВЕРЕНО" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="SignatureTotalValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ДОВЕРЕНЫ WINDOWS" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="SignatureTrustedValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="НЕ ДОВЕРЕНЫ / БЕЗ ПОДПИСИ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="SignatureOtherValue" Text="—" Foreground="#F0B66D" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBox x:Name="SignatureSearchBox" Width="360" MinHeight="34" Padding="9,5" VerticalContentAlignment="Center" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" ToolTip="Поиск по пути, издателю, отпечатку, коду и результату проверки" TextChanged="SignatureSearch_TextChanged"/>
+                        <Button Content="Очистить поиск" Tag="SignatureSearchBox" Click="ClearGridSearch_Click" Margin="8,0,0,0" Padding="12,6" Background="#263647" Foreground="#EAF0F6" BorderThickness="0"/>
+<ComboBox x:Name="SignatureTrustFilter" SelectedIndex="0" Width="170" MinHeight="34" Margin="8,0,0,0" Padding="6,3" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" SelectionChanged="SignatureTrustFilter_SelectionChanged"><ComboBoxItem Content="Все результаты"/><ComboBoxItem Content="Доверенные Windows"/><ComboBoxItem Content="Не подтверждены Windows"/></ComboBox>
+                        <ComboBox x:Name="SignatureCertificateFilter" SelectedIndex="0" Width="155" MinHeight="34" Margin="8,0,0,0" Padding="6,3" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" SelectionChanged="SignatureCertificateFilter_SelectionChanged"><ComboBoxItem Content="Любой сертификат"/><ComboBoxItem Content="С сертификатом"/><ComboBoxItem Content="Без сертификата"/></ComboBox>
+                        <ComboBox x:Name="SignatureValidityFilter" SelectedIndex="0" Width="160" MinHeight="34" Margin="8,0,0,0" Padding="6,3" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" SelectionChanged="SignatureValidityFilter_SelectionChanged"><ComboBoxItem Content="Любой срок"/><ComboBoxItem Content="Действителен"/><ComboBoxItem Content="Истёк"/><ComboBoxItem Content="Ещё не действует"/><ComboBoxItem Content="Нет сертификата"/></ComboBox>
+                        <Button Content="Экспорт CSV" Click="SignatureGrid_ExportCsv_Click" Margin="8,0,0,0" Padding="12,6" Background="#263647" Foreground="#EAF0F6" BorderThickness="0"/><Button Content="Экспорт JSON" Click="SignatureGrid_Export_Click" Margin="8,0,0,0" Padding="12,6" Background="#203B3A" Foreground="#B8F4DD" BorderThickness="0"/>
+                    </StackPanel>
+                    <DataGrid x:Name="SignatureGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Файл" Binding="{Binding FilePath}" Width="2*"/>
+                            <DataGridCheckBoxColumn Header="Windows доверяет" Binding="{Binding IsTrusted}" Width="120"/>
+                            <DataGridTextColumn Header="Код" Binding="{Binding StatusCode}" Width="130"/>
+                            <DataGridTextColumn Header="Издатель" Binding="{Binding SignerSubject}" Width="2*"/>
+                            <DataGridTextColumn Header="Отпечаток" Binding="{Binding Thumbprint}" Width="1.5*"/>
+                            <DataGridTextColumn Header="Срок сертификата" Binding="{Binding CertificateValidity}" Width="145"/>
+                            <DataGridTextColumn Header="Действует до UTC" Binding="{Binding CertificateNotAfterUtc, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Width="155"/>
+                            <DataGridTextColumn Header="Результат" Binding="{Binding Summary}" Width="3*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Карантин">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Локальный карантин NEXUS" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Text="В карантин попадают только подтверждённые совпадения. Перед восстановлением проверяется SHA-256; существующие файлы не перезаписываются. Окончательное удаление необратимо." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <WrapPanel>
+                            <Button Content="Обновить список" Click="RefreshQuarantine_Click" Background="#263647" Foreground="#EAF0F6" Padding="13,8" BorderThickness="0"/>
+                            <Button Content="Восстановить выбранный" Click="RestoreQuarantine_Click" Background="#246B55" Foreground="White" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
+                            <Button Content="Удалить навсегда" Click="DeleteQuarantine_Click" Background="#D58A45" Foreground="#1A120A" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
+                            <Button Content="Копировать SHA-256" Click="CopyQuarantineHash_Click" Background="#263647" Foreground="#EAF0F6" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
+                            <Button Content="Копировать исходный путь" Click="CopyQuarantinePath_Click" Background="#263647" Foreground="#EAF0F6" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="QuarantineStatus" Text="Карантин не загружен" Foreground="#9AA8B8" Margin="0,8,0,0"/>
+<UniformGrid Columns="3" Margin="0,2,0,10">
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ОБЪЕКТОВ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="QuarantineCountValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ОБЩИЙ ОБЪЁМ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="QuarantineSizeValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ПОСЛЕДНИЙ ОБЪЕКТ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="QuarantineNewestValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBox x:Name="QuarantineSearchBox" Width="360" MinHeight="34" Padding="9,5" VerticalContentAlignment="Center" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" ToolTip="Поиск по исходному пути и SHA-256" TextChanged="QuarantineSearch_TextChanged"/>
+                        <Button Content="Очистить поиск" Tag="QuarantineSearchBox" Click="ClearGridSearch_Click" Margin="8,0,0,0" Padding="12,6" Background="#263647" Foreground="#EAF0F6" BorderThickness="0"/>
+<ComboBox x:Name="QuarantineSizeFilter" SelectedIndex="0" Width="170" MinHeight="34" Margin="8,0,0,0" Padding="6,3" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" SelectionChanged="QuarantineSizeFilter_SelectionChanged"><ComboBoxItem Content="Любой размер"/><ComboBoxItem Content="До 1 МиБ"/><ComboBoxItem Content="1–100 МиБ"/><ComboBoxItem Content="Более 100 МиБ"/></ComboBox>
+                        <ComboBox x:Name="QuarantineAgeFilter" SelectedIndex="0" Width="155" MinHeight="34" Margin="8,0,0,0" Padding="6,3" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" SelectionChanged="QuarantineAgeFilter_SelectionChanged"><ComboBoxItem Content="За всё время"/><ComboBoxItem Content="Последние 24 часа"/><ComboBoxItem Content="Последние 7 дней"/><ComboBoxItem Content="Последние 30 дней"/></ComboBox>
+                        <Button Content="Экспорт CSV" Click="QuarantineGrid_ExportCsv_Click" Margin="8,0,0,0" Padding="12,6" Background="#263647" Foreground="#EAF0F6" BorderThickness="0"/><Button Content="Экспорт JSON" Click="QuarantineGrid_Export_Click" Margin="8,0,0,0" Padding="12,6" Background="#203B3A" Foreground="#B8F4DD" BorderThickness="0"/>
+                    </StackPanel>
+                    <DataGrid x:Name="QuarantineGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectedIndex="-1" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Дата" Binding="{Binding QuarantinedAtUtc}" Width="150"/>
+                            <DataGridTextColumn Header="Размер" Binding="{Binding SizeBytes, StringFormat={}{0:N0} байт}" Width="130"/>
+                            <DataGridTextColumn Header="SHA-256" Binding="{Binding Sha256}" Width="2*"/>
+                            <DataGridTextColumn Header="Исходный путь" Binding="{Binding OriginalPath}" Width="3*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Очистка">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Безопасная очистка" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Text="Показываются старые файлы только во временных каталогах. Downloads, корзина, системные файлы и реестр не затрагиваются." Foreground="#AAB8C6" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Предпросмотр мусора" Click="PreviewCleanup_Click" Background="#263647" Foreground="#EAF0F6" Padding="13,8" BorderThickness="0"/>
+                            <Button Content="В Корзину выбранное" Click="DeleteCleanup_Click" Background="#D58A45" Foreground="#1A120A" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
+                            <TextBlock x:Name="CleanupStatus" Text="Очистка не запускалась" Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <DataGrid x:Name="CleanupGrid" AutoGenerateColumns="False" CanUserAddRows="False" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="Удалить" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
+                            <DataGridTextColumn Header="Размер" Binding="{Binding SizeDisplay}" Width="90"/>
+                            <DataGridTextColumn Header="Дата" Binding="{Binding LastWriteTime}" Width="150"/>
+                            <DataGridTextColumn Header="Рекомендация" Binding="{Binding Recommendation}" Width="2*"/>
+                            <DataGridTextColumn Header="Путь" Binding="{Binding Path}" Width="3*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Журнал действий">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Локальный журнал действий NEXUS" FontSize="19" FontWeight="SemiBold"/>
+                        <TextBlock Text="Журнал содержит локальные операции NEXUS Security. При чтении проверяется вся SHA-256 цепочка; при повреждении данные не показываются как достоверные. Цепочка обнаруживает изменение записей, но не защищает от администратора или процесса с теми же правами." Foreground="#E5B36D" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="AuditRefreshButton" Content="Проверить целостность и обновить" Click="RefreshActionAudit_Click" Background="#46D6A0" Foreground="#07130F" FontWeight="Bold" Padding="14,8" BorderThickness="0"/>
+                            <Button x:Name="AuditExportButton" Content="Экспорт JSON" Click="ExportActionAudit_Click" Background="#263647" Foreground="#EAF0F6" Padding="14,8" Margin="8,0,0,0" BorderThickness="0"/>
+                            <TextBlock x:Name="ActionAuditStatus" Text="Журнал ещё не прочитан." Foreground="#9AA8B8" VerticalAlignment="Center" Margin="12,0,0,0"/>
+<UniformGrid Columns="3" Margin="0,2,0,10">
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ЗАПИСЕЙ В ЖУРНАЛЕ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="ActionAuditCountValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="РАЗНЫХ ДЕЙСТВИЙ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="ActionAuditActionsValue" Text="—" Foreground="#55E0AC" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="#1A2735" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="ЗАПИСЕЙ С ОШИБКОЙ" Foreground="#91A2B4" FontSize="10" FontWeight="Bold"/><TextBlock x:Name="ActionAuditFailedValue" Text="—" Foreground="#F0B66D" FontSize="19" FontWeight="Bold" Margin="0,3,0,0"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBox x:Name="ActionAuditSearchBox" Width="360" MinHeight="34" Padding="9,5" VerticalContentAlignment="Center" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" ToolTip="Поиск по действию, исходу, объекту и хешу записи" TextChanged="ActionAuditSearch_TextChanged"/>
+                        <Button Content="Очистить поиск" Tag="ActionAuditSearchBox" Click="ClearGridSearch_Click" Margin="8,0,0,0" Padding="12,6" Background="#263647" Foreground="#EAF0F6" BorderThickness="0"/>
+<ComboBox x:Name="ActionAuditOutcomeFilter" SelectedIndex="0" Width="170" MinHeight="34" Margin="8,0,0,0" Padding="6,3" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" SelectionChanged="ActionAuditOutcomeFilter_SelectionChanged"><ComboBoxItem Content="Все исходы"/><ComboBoxItem Content="Успешные"/><ComboBoxItem Content="Ошибки"/></ComboBox>
+                        <ComboBox x:Name="ActionAuditCategoryFilter" SelectedIndex="0" Width="155" MinHeight="34" Margin="8,0,0,0" Padding="6,3" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" SelectionChanged="ActionAuditCategoryFilter_SelectionChanged"><ComboBoxItem Content="Все действия"/><ComboBoxItem Content="Карантин"/><ComboBoxItem Content="AV"/><ComboBoxItem Content="Authenticode"/><ComboBoxItem Content="PE-анализ"/><ComboBoxItem Content="Инвентаризация Windows"/><ComboBoxItem Content="База сигнатур"/><ComboBoxItem Content="Обслуживание"/></ComboBox>
+                        <Button Content="Экспорт CSV" Click="ActionAuditGrid_ExportCsv_Click" Margin="8,0,0,0" Padding="12,6" Background="#263647" Foreground="#EAF0F6" BorderThickness="0"/><Button Content="Экспорт JSON" Click="ActionAuditGrid_Export_Click" Margin="8,0,0,0" Padding="12,6" Background="#203B3A" Foreground="#B8F4DD" BorderThickness="0"/>
+                    </StackPanel>
+                    <DataGrid x:Name="ActionAuditGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Время UTC" Binding="{Binding TimestampUtc, StringFormat=yyyy-MM-dd HH:mm:ss}" Width="155"/>
+                            <DataGridTextColumn Header="Действие" Binding="{Binding Action}" Width="1.3*"/>
+                            <DataGridTextColumn Header="Результат" Binding="{Binding Outcome}" Width="1.2*"/>
+                            <DataGridTextColumn Header="Объект / путь" Binding="{Binding Target}" Width="3*"/>
+                            <DataGridTextColumn Header="SHA-256 записи" Binding="{Binding Hash}" Width="2*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Анализ файлов">
+                <DockPanel Margin="12">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Анализ пользовательских файлов" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock Text="NEXUS читает метаданные, а не содержимое документов. Частоту использования Windows не всегда хранит; достоверную историю можно собирать только после включения отдельного локального журнала." Foreground="#AAB8C6" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Анализировать папку" Click="AnalyzeFiles_Click" Background="#263647" Foreground="#EAF0F6" Padding="13,8" BorderThickness="0"/>
+                            <Button Content="В корзину выбранные" Click="DeleteSelectedFiles_Click" Background="#D58A45" Foreground="#1A120A" Padding="13,8" Margin="8,0,0,0" BorderThickness="0"/>
+                        </StackPanel>
+                        <TextBox x:Name="FilePathBox" Text="" Background="#202C3A" Foreground="#EAF0F6" BorderBrush="#344253" Padding="9" Margin="0,8,0,0"/>
+                        <TextBlock x:Name="FileAnalysisStatus" Text="Выбери папку для анализа." Foreground="#9AA8B8" Margin="0,7,0,0"/>
+                    </StackPanel>
+                    <DataGrid x:Name="FilesGrid" AutoGenerateColumns="False" IsReadOnly="False" CanUserAddRows="False" Background="#18212D" Foreground="#EAF0F6" RowBackground="#18212D" AlternatingRowBackground="#202C3A" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344253">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="Выбрать" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
+                            <DataGridTextColumn Header="Размер" Binding="{Binding SizeDisplay}" IsReadOnly="True" Width="90"/>
+                            <DataGridTextColumn Header="Категория" Binding="{Binding Category}" IsReadOnly="True" Width="140"/>
+                            <DataGridTextColumn Header="Изменён" Binding="{Binding LastWriteTime}" IsReadOnly="True" Width="150"/>
+                            <DataGridTextColumn Header="Последний доступ*" Binding="{Binding LastAccessTime}" IsReadOnly="True" Width="150"/>
+                            <DataGridTextColumn Header="Рекомендация" Binding="{Binding Recommendation}" IsReadOnly="True" Width="2*"/>
+                            <DataGridTextColumn Header="Путь" Binding="{Binding Path}" IsReadOnly="True" Width="3*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+        <Border Grid.Row="3" Background="#111B26" BorderBrush="#2B3B4D" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,10,0,0">
+            <DockPanel LastChildFill="True">
+                <TextBlock Text="NEXUS SECURITY  ·  ЛОКАЛЬНЫЙ РЕЖИМ" Foreground="#55E0AC" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,16,0"/>
+                <TextBlock Text="{Binding Text, ElementName=StatusText}" Foreground="#AAB8C6" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock DockPanel.Dock="Right" Text="Удаление — только с подтверждением" Foreground="#71869A" FontSize="10" VerticalAlignment="Center" Margin="14,0,2,0"/>
+            </DockPanel>
+        </Border>
     </Grid>
 </Window>

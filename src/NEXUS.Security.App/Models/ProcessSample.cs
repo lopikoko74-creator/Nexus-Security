@@ -1,3 +1,5 @@
+using NEXUS.Security.Services;
+
 namespace NEXUS.Security.Models;
 
 public sealed record ProcessSample(
@@ -7,4 +9,7 @@ public sealed record ProcessSample(
     double CpuPercent,
     double MemoryMb,
     DateTimeOffset CapturedAt,
-    bool PathAvailable);
+    bool PathAvailable)
+{
+    public string Classification => ProcessClassifier.Display(ProcessClassifier.Classify(ExecutablePath));
+}

@@ -501,16 +501,16 @@ public partial class MainWindow : Window
             RefreshProcesses();
             LoadApplications_Click(this, new RoutedEventArgs());
             LoadStartup_Click(this, new RoutedEventArgs());
-            RefreshPersistenceInventory_Click(this, new RoutedEventArgs());
-            RefreshWindowsEvents_Click(this, new RoutedEventArgs());
+            // Inventory operations are awaited as part of the same run. Their UI event
+            // handlers delegate to these Task methods, avoiding false completion reports.
+            var inventoryTasks = Task.WhenAll(RefreshPersistenceInventoryAsync(), RefreshWindowsEventsAsync());
 
-            // Await both long-running operations so the one-click action does not
-            // report completion while its process monitor or AV scan is still running.
+            // Await inventory, process monitoring and AV scanning before reporting completion.
             var profilePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             ScanPathBox.Text = profilePath;
             QuickDiagnosticsStatus.Text = "Идёт наблюдение за процессами (30 секунд) и локальное сканирование профиля…";
             TryAudit("diagnostics.full", "started", "scope=user-profile; process-monitor=30s; applications; startup; persistence; event-logs");
-            await Task.WhenAll(RunProcessMonitorAsync(), RunAvScanAsync(profilePath));
+            await Task.WhenAll(inventoryTasks, RunProcessMonitorAsync(), RunAvScanAsync(profilePath));
             QuickDiagnosticsStatus.Text = $"Диагностика завершена. Программ: {_appRows.Count}; элементов автозагрузки: {_startupRows.Count}; событий Windows: {_eventRows.Count}; снимков процессов: {_monitorSnapshots.Count}; находок NEXUS AV: {_findingRows.Count}. Это не гарантия отсутствия вредоносного ПО.";
             TryAudit("diagnostics.full", "completed", $"applications={_appRows.Count}; startup={_startupRows.Count}; events={_eventRows.Count}; process-snapshots={_monitorSnapshots.Count}; av-findings={_findingRows.Count}");
         }
@@ -1038,7 +1038,9 @@ public partial class MainWindow : Window
             : $"Требуют ручной проверки: {_persistenceFindingRows.Count} (включая автозагрузку). Это эвристические признаки, не вердикт о заражении.";
     }
 
-    private async void RefreshWindowsEvents_Click(object sender, RoutedEventArgs e)
+    private async void RefreshWindowsEvents_Click(object sender, RoutedEventArgs e) => await RefreshWindowsEventsAsync();
+
+    private async Task RefreshWindowsEventsAsync()
     {
         WindowsEventsRefreshButton.IsEnabled = false;
         WindowsEventsStatus.Text = "Чтение журналов System, Application и доступных событий Security за 7 дней…";
@@ -1073,7 +1075,9 @@ public partial class MainWindow : Window
         finally { WindowsEventsRefreshButton.IsEnabled = true; }
     }
 
-    private async void RefreshPersistenceInventory_Click(object sender, RoutedEventArgs e)
+    private async void RefreshPersistenceInventory_Click(object sender, RoutedEventArgs e) => await RefreshPersistenceInventoryAsync();
+
+    private async Task RefreshPersistenceInventoryAsync()
     {
         PersistenceRefreshButton.IsEnabled = false;
         PersistenceStatus.Text = "Чтение планировщика задач, служб и драйверов Windows…";

@@ -61,6 +61,17 @@ public partial class MainWindow : Window
     private string _applicationErrorSearch = string.Empty;
     private string _applicationErrorSeverity = "Все уровни";
 
+    private void MinimizeWindow_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void MaximizeRestoreWindow_Click(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        MaximizeWindowButton.Content = WindowState == WindowState.Maximized ? "❐" : "□";
+        MaximizeWindowButton.ToolTip = WindowState == WindowState.Maximized ? "Восстановить" : "Развернуть";
+    }
+
+    private void CloseWindow_Click(object sender, RoutedEventArgs e) => Close();
+
     public MainWindow()
     {
         InitializeComponent();

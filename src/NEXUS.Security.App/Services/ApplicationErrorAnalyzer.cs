@@ -14,9 +14,10 @@ public sealed class ApplicationErrorAnalyzer
     private const int MaximumRecentRecords = 250;
     private readonly object _sync = new();
 
-    public ApplicationErrorAnalyzer() => LogPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "NEXUS Security", "Diagnostics", "application-errors.jsonl");
+    public ApplicationErrorAnalyzer(string? logPath = null) => LogPath = string.IsNullOrWhiteSpace(logPath)
+        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "NEXUS Security", "Diagnostics", "application-errors.jsonl")
+        : Path.GetFullPath(logPath);
 
     public string LogPath { get; }
     public event EventHandler<ApplicationErrorRecord>? ErrorRecorded;

@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private readonly WindowsSecurityAuditReportService _auditReport = new();
     private WindowsPersistenceSnapshot? _lastPersistenceSnapshot;
     private WindowsEventAuditSnapshot? _lastEventSnapshot;
+    private StartupInventorySnapshot? _lastStartupSnapshot;
     private readonly ObservableCollection<PersistenceFinding> _persistenceFindingRows = new();
     private readonly ObservableCollection<WindowsEventEntry> _eventRows = new();
     private readonly ObservableCollection<ScheduledTaskEntry> _taskRows = new();
@@ -514,7 +515,8 @@ public partial class MainWindow : Window
             var inventoryWarnings = new[]
             {
                 PersistenceStatus.Text.StartsWith("Инвентаризация не завершена", StringComparison.OrdinalIgnoreCase),
-                WindowsEventsStatus.Text.StartsWith("Чтение журналов не завершено", StringComparison.OrdinalIgnoreCase)
+                WindowsEventsStatus.Text.StartsWith("Чтение журналов не завершено", StringComparison.OrdinalIgnoreCase),
+                _lastStartupSnapshot is null || _lastStartupSnapshot.Warnings.Count > 0
             }.Count(x => x);
             QuickDiagnosticsStatus.Text = $"Диагностика завершена. Программ: {_appRows.Count}; автозагрузка: {_startupRows.Count}; задач: {_taskRows.Count}; служб: {_serviceRows.Count}; драйверов: {_driverRows.Count}; событий Windows: {_eventRows.Count}; снимков процессов: {_monitorSnapshots.Count}; находок NEXUS AV: {_findingRows.Count}; ошибок инвентаризации: {inventoryWarnings}. Это не гарантия отсутствия вредоносного ПО.";
             TryAudit("diagnostics.full", "completed", $"applications={_appRows.Count}; startup={_startupRows.Count}; events={_eventRows.Count}; process-snapshots={_monitorSnapshots.Count}; av-findings={_findingRows.Count}");
@@ -756,8 +758,14 @@ public partial class MainWindow : Window
     private void LoadStartup_Click(object sender, RoutedEventArgs e)
     {
         _startupRows.Clear();
-        foreach (var entry in _startup.GetEntries()) _startupRows.Add(entry);
-        StatusText.Text = $"Элементов автозагрузки: {_startupRows.Count}. Только просмотр.";
+        _lastStartupSnapshot = _startup.CaptureSnapshot();
+        foreach (var entry in _lastStartupSnapshot.Entries) _startupRows.Add(entry);
+        StatusText.Text = _lastStartupSnapshot.Warnings.Count == 0
+            ? $"Элементов автозагрузки: {_startupRows.Count}. Только просмотр."
+            : $"Элементов автозагрузки: {_startupRows.Count}. Не удалось прочитать источников: {_lastStartupSnapshot.Warnings.Count}.";
+        if (_lastStartupSnapshot.Warnings.Count > 0)
+            MessageBox.Show(this, string.Join(Environment.NewLine, _lastStartupSnapshot.Warnings),
+                "NEXUS Security — неполная проверка автозагрузки", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private async void ScanFolder_Click(object sender, RoutedEventArgs e) => await RunAvScanAsync(ScanPathBox.Text.Trim());
@@ -1034,13 +1042,17 @@ public partial class MainWindow : Window
             _persistenceFindingRows.Add(finding);
 
         _startupRows.Clear();
-        foreach (var entry in _startup.GetEntries()) _startupRows.Add(entry);
+        _lastStartupSnapshot = _startup.CaptureSnapshot();
+        foreach (var entry in _lastStartupSnapshot.Entries) _startupRows.Add(entry);
         foreach (var finding in _persistenceRiskAnalyzer.AnalyzeStartup(_startupRows))
             _persistenceFindingRows.Add(finding);
 
+        var startupWarningText = _lastStartupSnapshot.Warnings.Count == 0
+            ? string.Empty
+            : $" Не удалось прочитать источников автозагрузки: {_lastStartupSnapshot.Warnings.Count}.";
         PersistenceRiskStatus.Text = _persistenceFindingRows.Count == 0
-            ? $"Проверено точек закрепления и автозагрузки: {_taskRows.Count + _serviceRows.Count + _driverRows.Count + _startupRows.Count}. Признаков по текущим правилам не найдено; это не доказывает безопасность."
-            : $"Требуют ручной проверки: {_persistenceFindingRows.Count} (включая автозагрузку). Это эвристические признаки, не вердикт о заражении.";
+            ? $"Проверено точек закрепления и автозагрузки: {_taskRows.Count + _serviceRows.Count + _driverRows.Count + _startupRows.Count}. Признаков по текущим правилам не найдено; это не доказывает безопасность.{startupWarningText}"
+            : $"Требуют ручной проверки: {_persistenceFindingRows.Count} (включая автозагрузку). Это эвристические признаки, не вердикт о заражении.{startupWarningText}";
     }
 
     private async void RefreshWindowsEvents_Click(object sender, RoutedEventArgs e) => await RefreshWindowsEventsAsync();

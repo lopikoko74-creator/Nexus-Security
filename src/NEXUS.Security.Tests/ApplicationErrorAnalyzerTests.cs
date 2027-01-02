@@ -51,6 +51,21 @@ public sealed class ApplicationErrorAnalyzerTests : IDisposable
         Assert.Equal("Необработанная ошибка", record.Category);
     }
 
+    [Fact]
+    public void Record_BoundsUntrustedDiagnosticTextLengths()
+    {
+        var analyzer = new ApplicationErrorAnalyzer(Path.Combine(_directory, "errors.jsonl"));
+        var record = analyzer.Record(
+            new InvalidOperationException(new string('x', 100_000)),
+            new string('s', 2_000));
+
+        Assert.True(record.Stage.Length <= 270);
+        Assert.True(record.Message.Length <= 4_110);
+        Assert.True(record.Details.Length <= 32 * 1024 + 20);
+        Assert.Contains("обрезано", record.Message);
+        Assert.Contains("обрезано", record.Details);
+    }
+
     public void Dispose()
     {
         try

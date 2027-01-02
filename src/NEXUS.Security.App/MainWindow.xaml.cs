@@ -212,8 +212,10 @@ public partial class MainWindow : Window
         return true;
     }
 
-    private static string SelectedFilter(System.Windows.Controls.ComboBox combo) =>
-        combo.SelectedItem is System.Windows.Controls.ComboBoxItem item ? item.Content?.ToString() ?? string.Empty : string.Empty;
+    private static string SelectedFilter(System.Windows.Controls.ComboBox? combo) =>
+        combo?.SelectedItem is System.Windows.Controls.ComboBoxItem item
+            ? item.Content?.ToString() ?? string.Empty
+            : string.Empty;
 
     private void ClearGridSearch_Click(object sender, RoutedEventArgs e)
     {

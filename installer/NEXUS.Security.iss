@@ -30,7 +30,6 @@ SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\{#AppExeName}
 UninstallDisplayName={#AppName} {#AppVersion}
-UninstallDisplayVersion={#AppVersion}
 SetupLogging=yes
 CloseApplications=yes
 CloseApplicationsFilter=*.exe

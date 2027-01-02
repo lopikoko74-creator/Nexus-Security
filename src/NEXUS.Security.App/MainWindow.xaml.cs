@@ -340,20 +340,36 @@ public partial class MainWindow : Window
         }
     }
 
-    private void PeSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
+    private void PeSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
         ApplyGridSearch(PeGrid, PeSearchBox.Text, "Architecture", SelectedFilter(PeArchitectureFilter));
-    private void PeArchitectureFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+    }
+    private void PeArchitectureFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
         ApplyGridSearch(PeGrid, PeSearchBox.Text, "Architecture", SelectedFilter(PeArchitectureFilter));
+    }
 
-    private void WindowsEventsSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
+    private void WindowsEventsSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
         ApplyGridSearch(WindowsEventsGrid, WindowsEventsSearchBox.Text, "Level", SelectedFilter(WindowsEventsLevelFilter), "LogName", SelectedFilter(WindowsEventsLogFilter));
-    private void WindowsEventsLevelFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+    }
+    private void WindowsEventsLevelFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
         ApplyGridSearch(WindowsEventsGrid, WindowsEventsSearchBox.Text, "Level", SelectedFilter(WindowsEventsLevelFilter), "LogName", SelectedFilter(WindowsEventsLogFilter));
-    private void WindowsEventsLogFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+    }
+    private void WindowsEventsLogFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
         ApplyGridSearch(WindowsEventsGrid, WindowsEventsSearchBox.Text, "Level", SelectedFilter(WindowsEventsLevelFilter), "LogName", SelectedFilter(WindowsEventsLogFilter));
+    }
 
     private void ApplySignatureFilters()
     {
+        if (!IsLoaded || SignatureGrid?.ItemsSource is null) return;
         var view = CollectionViewSource.GetDefaultView(SignatureGrid.ItemsSource);
         if (view is null) return;
         var query = SignatureSearchBox.Text.Trim();
@@ -368,10 +384,26 @@ public partial class MainWindow : Window
         view.Refresh();
     }
 
-    private void SignatureSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) => ApplySignatureFilters();
-    private void SignatureTrustFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => ApplySignatureFilters();
-    private void SignatureCertificateFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => ApplySignatureFilters();
-    private void SignatureValidityFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => ApplySignatureFilters();
+    private void SignatureSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ApplySignatureFilters();
+    }
+    private void SignatureTrustFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ApplySignatureFilters();
+    }
+    private void SignatureCertificateFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ApplySignatureFilters();
+    }
+    private void SignatureValidityFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ApplySignatureFilters();
+    }
 
     private void QuarantineSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) =>
         ApplyGridSearch(QuarantineGrid, QuarantineSearchBox.Text, "SizeBytes", SelectedFilter(QuarantineSizeFilter), "QuarantineAge", SelectedFilter(QuarantineAgeFilter));

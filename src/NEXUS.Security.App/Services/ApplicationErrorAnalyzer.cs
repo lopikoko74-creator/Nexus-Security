@@ -31,7 +31,10 @@ public sealed class ApplicationErrorAnalyzer
     {
         ArgumentNullException.ThrowIfNull(exception);
         var root = exception;
-        while (root.InnerException is not null) root = root.InnerException;
+        // A custom exception can expose an unusually deep inner-exception chain.
+        // Keep classification bounded just like the persisted diagnostic details.
+        for (var depth = 0; depth < 32 && root.InnerException is not null; depth++)
+            root = root.InnerException;
         var (category, action) = Classify(root);
         var filePath = root switch
         {

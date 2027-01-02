@@ -112,17 +112,38 @@ public sealed class ApplicationErrorAnalyzer
 
     private static string BuildDetails(Exception exception)
     {
-        var builder = new StringBuilder();
+        const string truncated = " …[обрезано]";
+        var builder = new StringBuilder(Math.Min(MaximumDetailsLength, 4096));
         var level = 0;
-        for (var current = exception; current is not null; current = current.InnerException)
+        var current = exception;
+
+        // Bound construction, not merely the final serialized value. Exception text
+        // can originate outside the app and may be unexpectedly large or deeply nested.
+        while (current is not null && level < 32 && builder.Length < MaximumDetailsLength)
         {
-            builder.AppendLine($"Причина #{level}: {current.GetType().FullName}");
-            builder.AppendLine($"Сообщение: {current.Message}");
-            if (!string.IsNullOrWhiteSpace(current.StackTrace))
-                builder.AppendLine($"Стек вызовов:{Environment.NewLine}{current.StackTrace}");
-            builder.AppendLine();
+            AppendBounded(builder, $"Причина #{level}: {current.GetType().FullName}{Environment.NewLine}");
+            AppendBounded(builder, $"Сообщение: {current.Message}{Environment.NewLine}");
+            var stack = current.StackTrace;
+            if (!string.IsNullOrWhiteSpace(stack))
+                AppendBounded(builder, $"Стек вызовов:{Environment.NewLine}{stack}{Environment.NewLine}");
+            AppendBounded(builder, Environment.NewLine);
+            current = current.InnerException;
             level++;
         }
+
+        if (current is not null || builder.Length >= MaximumDetailsLength)
+        {
+            if (builder.Length > MaximumDetailsLength - truncated.Length)
+                builder.Length = MaximumDetailsLength - truncated.Length;
+            builder.Append(truncated);
+        }
         return builder.ToString();
+    }
+
+    private static void AppendBounded(StringBuilder builder, string value)
+    {
+        var remaining = MaximumDetailsLength - builder.Length;
+        if (remaining <= 0) return;
+        builder.Append(value.AsSpan(0, Math.Min(value.Length, remaining)));
     }
 }

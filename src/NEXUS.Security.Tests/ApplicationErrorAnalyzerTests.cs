@@ -66,6 +66,22 @@ public sealed class ApplicationErrorAnalyzerTests : IDisposable
         Assert.Contains("обрезано", record.Details);
     }
 
+    [Fact]
+    public void Record_LimitsNestedExceptionChainDepth()
+    {
+        var analyzer = new ApplicationErrorAnalyzer(Path.Combine(_directory, "errors.jsonl"));
+        Exception exception = new InvalidOperationException("Root cause.");
+        for (var i = 0; i < 40; i++)
+            exception = new Exception($"Nested cause {i}.", exception);
+
+        var record = analyzer.Record(exception, "Тест цепочки исключений");
+
+        Assert.Contains("Причина #31:", record.Details);
+        Assert.DoesNotContain("Причина #32:", record.Details);
+        Assert.Contains("обрезано", record.Details);
+        Assert.True(record.Details.Length <= 32 * 1024 + 20);
+    }
+
     public void Dispose()
     {
         try

@@ -21,7 +21,8 @@ public sealed class WindowsSecurityAuditReportServiceTests
             var startup = new[] { new StartupEntry("Updater", "C:\\Program Files\\Vendor\\updater.exe", "Автозагрузка пользователя", false) };
             var saved = new WindowsSecurityAuditReportService().Save(
                 path, persistence, null,
-                [new PersistenceFinding("Задача", "TaskA", "Требует проверки", "Test", "task.exe")], startup);
+                [new PersistenceFinding("Задача", "TaskA", "Требует проверки", "Test", "task.exe")], startup,
+                ["Access denied"]);
 
             Assert.Equal(path, saved);
             Assert.True(File.Exists(path));
@@ -30,6 +31,8 @@ public sealed class WindowsSecurityAuditReportServiceTests
             Assert.Contains("TaskA", json);
             Assert.Contains("StartupEntries", json);
             Assert.Contains("updater.exe", json);
+            Assert.Contains("StartupWarnings", json);
+            Assert.Contains("Access denied", json);
         }
         finally
         {
